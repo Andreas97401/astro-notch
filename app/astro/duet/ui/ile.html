@@ -8535,6 +8535,55 @@ html.win body.veille #etatMini {
   padding: 3px 7px;
   border-radius: 7px;
 }
+.tw-term {
+  width: 228px;
+  margin-top: 18px;
+  border-radius: 14px;
+  background: #0b0c0f;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
+  padding: 10px 12px 12px;
+  display: grid;
+  gap: 10px;
+}
+.tw-term-barre {
+  display: flex;
+  gap: 5px;
+}
+.tw-term-barre i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .18);
+}
+.tw-term code {
+  font:
+    10.5px/1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  color: #cfe0ff;
+  word-break: break-all;
+}
+.tw-term code::before {
+  content: "$ ";
+  color: #6EE7A0;
+}
+.tw-cli-btns {
+  display: flex;
+  gap: 6px;
+}
+.tw-cli-btns .btn {
+  padding: 6px 12px;
+  font-size: 11.5px;
+}
+.tw-cli-etat {
+  font-size: 11px;
+  color: rgba(235, 235, 245, .62);
+  min-height: 14px;
+}
+.tw-cli-etat.ok {
+  color: #30D158;
+}
 </style>
 <script>window.__gen = 0;
 {
@@ -8664,6 +8713,14 @@ css.setProperty("--nh", (+q.get("nh") || 32) + "px");
 const NW = +q.get("nw") || 200, NH = +q.get("nh") || 32, AILE = 92, W = 780;
 const md = (t) => esc(String(t || "").replace(/\n\s*\n(?=\s*[-*]\s)/g, "\n")).replace(/^#{1,6}\s*(.+)$/gm, '<b class="md-h">$1</b>').replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, '<code class="md-c">$1</code>').replace(/^\s*[-*]\s+(.+)$/gm, '<span class="md-li">$1</span>').replace(/\n{2,}/g, "<br><br>").replace(/\n/g, "<br>");
 const AIDE_CLAUDE = { page: "https://code.claude.com/docs/en/setup", commande: "irm https://claude.ai/install.ps1 | iex" };
+const basculesVues = /* @__PURE__ */ new Set();
+function annoncerBascules() {
+  for (const c of cartes()) if (c.basculeApp && c.mode === "app" && !basculesVues.has(c.id)) {
+    basculesVues.add(c.id);
+    toast(c.basculeApp === "connexion" ? "Claude Code is not signed in, so this task opens in the Claude app" : "Claude Code isn't installed, so this task opens in the Claude app");
+  }
+}
+setInterval(annoncerBascules, 1e3);
 const aideClaude = (t) => /isn't installed on this PC/.test(t || "") ? `<div class="aide-claude"><button class="btn gris" data-aide-claude="page">Install guide</button><button class="btn gris" data-aide-claude="copier">Copy install command</button><code>${AIDE_CLAUDE.commande}</code></div>` : "";
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-aide-claude]");
@@ -10723,7 +10780,7 @@ chargerReglages();
 let introEnCours = false, tutoI = 0;
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const MASC_INTRO = MASC_CC;
-const TUTO = [
+let TUTO = [
   // refonte du 29/11 : chaque scène rejoue une vraie fonction d'Astro, sous une encoche miniature
   {
     t: "Hi, I'm Astro",
@@ -10769,7 +10826,21 @@ async function fermerIntro() {
   rendre();
   taille();
 }
+const CMD_CLAUDE = { win32: "irm https://claude.ai/install.ps1 | iex", autre: "curl -fsSL https://claude.ai/install.sh | bash" };
+let cliInfo = null, cliSuivi = 0;
+const ETAPE_CLI = {
+  t: "One last thing: Claude Code",
+  p: "Astro works with Claude Code, and it isn't on this computer yet (neither the Claude app nor the terminal version). Press Install for me: a window opens, installs it, then asks you to sign in. If you'd rather use the Claude app, install it from claude.ai/download and skip this step.",
+  v: () => `<div class="tw-encoche"><i></i></div><div class="tw-term"><div class="tw-term-barre"><i></i><i></i><i></i></div><code id="cliCmd">${esc(CMD_CLAUDE[cliInfo?.plateforme === "win32" ? "win32" : "autre"])}</code><div class="tw-cli-btns"><button class="btn vert" data-cli="installer">Install for me</button><button class="btn gris" data-cli="copier">Copy</button></div><span class="tw-cli-etat" id="cliEtat"></span></div>`
+};
 async function lancerTuto() {
+  try {
+    cliInfo = await (await fetch("/api/claude-cli")).json();
+  } catch {
+    cliInfo = null;
+  }
+  TUTO = TUTO.filter((e) => e !== ETAPE_CLI);
+  if (cliInfo && !cliInfo.installe) TUTO.splice(TUTO.length - 1, 0, ETAPE_CLI);
   introEnCours = true;
   tutoI = 0;
   rendreTuto();
@@ -11267,6 +11338,53 @@ document.addEventListener("keydown", (e) => {
     rendre();
   }
 }, true);
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-cli]");
+  if (!b) return;
+  e.stopPropagation();
+  const etat2 = $("cliEtat"), cmd = $("cliCmd")?.textContent || "";
+  if (b.dataset.cli === "copier") {
+    try {
+      await navigator.clipboard.writeText(cmd);
+      toast("Command copied");
+    } catch {
+      toast(cmd);
+    }
+    return;
+  }
+  b.disabled = true;
+  son("clic");
+  try {
+    const r = await fetch("/api/claude-cli/installer", { method: "POST" });
+    if (!r.ok) throw 0;
+  } catch {
+    if (etat2) etat2.textContent = "Could not open the window. Copy the command and run it in a terminal.";
+    b.disabled = false;
+    return;
+  }
+  if (etat2) etat2.textContent = "Installing in the window that opened. Sign in there when it asks.";
+  clearInterval(cliSuivi);
+  const debut = Date.now();
+  cliSuivi = setInterval(async () => {
+    if (Date.now() - debut > 10 * 6e4) {
+      clearInterval(cliSuivi);
+      return;
+    }
+    try {
+      const r = await (await fetch("/api/claude-cli")).json();
+      if (r.installe) {
+        clearInterval(cliSuivi);
+        const el = $("cliEtat");
+        if (el) {
+          el.textContent = "✓ Claude Code is ready";
+          el.classList.add("ok");
+        }
+        son("succes");
+      }
+    } catch {
+    }
+  }, 3e3);
+});
 </script>
 </body>
 </html>

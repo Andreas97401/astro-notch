@@ -7,7 +7,8 @@ import { spawn, execFile, execFileSync } from "node:child_process";
 import { creerTaches } from "./taches.mjs";
 import { racineGit, creerCopie, diffCopie, appliquerCopie, jeterCopie } from "./copie.mjs";
 import { verifierHooks } from "./hooks.mjs";
-import { WIN, dossierModule, binClaude, commandeOuvrir, parentDisparu, trouverClaude, CLAUDE_ABSENT } from "./plateforme.mjs";
+import { WIN, dossierModule, commandeOuvrir, parentDisparu, trouverClaude, CLAUDE_ABSENT } from "./plateforme.mjs";
+export { trouverClaude };
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 import { lancerSuggestions } from "./suggerer.mjs";
@@ -19,7 +20,6 @@ import { lire as lireMusique, piloter as piloterMusique } from "./musique.mjs";
 const ICI = dossierModule(import.meta.url);
 const RACINE = process.env.DUET_TRAVAIL || path.resolve(ICI, "../..");
 const DEMO = process.argv.includes("--demo");
-const CLAUDE = binClaude();
 const ouClaude = () => {
   try {
     return execFileSync("where", ["claude"], { encoding: "utf8", windowsHide: true }).split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
@@ -62,6 +62,7 @@ const DIR = process.env.DUET_DIR || path.join(os.homedir(), ".local/state", DEMO
 const ETAT = path.join(DIR, "etat.json");
 const NOTES = path.join(DIR, "notes");
 const REGLAGES_DEFAUT = { listes: [], sons: true, volume: 0.4, halo: true, heuresCalmes: true, maxCartesRmds: 30, passeAuto: false, isoler: false, parallele: 3, inscrireAuto: false, clavierDemandes: true, regule: true, reunion: true, tutoVu: false };
+const binClaude = () => trouverClaude()?.chemin || process.env.CLAUDE_BIN || path.join(os.homedir(), ".local/bin/claude");
 export function questionsDe(i) {
   return (Array.isArray(i?.questions) ? i.questions : []).slice(0, 4).filter((q) => q && typeof q.question === "string" && q.question.trim()).map((q) => ({
     question: q.question.trim().slice(0, 1e3),
@@ -94,7 +95,7 @@ const ecrireEtat = (e) => {
 };
 function lancer(cmd2, args, entree = null, delaiMs = 12e4, cwd = RACINE) {
   return new Promise((ok, ko) => {
-    const p = cmd2 === CLAUDE ? spawnClaude(cmd2, args, { cwd, env: process.env }) : spawn(cmd2, args, { cwd, env: process.env });
+    const p = /^claude(\.exe)?$/i.test(path.basename(cmd2)) ? spawnClaude(cmd2, args, { cwd, env: process.env }) : spawn(cmd2, args, { cwd, env: process.env });
     let out = "", err = "";
     const t = setTimeout(() => {
       p.kill("SIGKILL");
@@ -178,7 +179,7 @@ async function decider(signaux) {
 ${JSON.stringify(signaux.map(({ id, source, quand, titre, detail }) => ({ id, source, quand, titre, detail })), null, 1)}
 </signals>
 Today in Fuseau: ${jourFuseau()}.`;
-  const claude = CLAUDE;
+  const claude = binClaude();
   fs.mkdirSync(DIR, { recursive: true });
   const out = await lancer(claude, [
     "-p",
@@ -281,7 +282,7 @@ function ouvrirChat(session, titre = "") {
   }
   const env = { ...process.env, CLAUDE_AUTO_SESSION: "1", USER: process.env.USER || os.userInfo().username, LOGNAME: process.env.LOGNAME || os.userInfo().username };
   delete env.CLAUDE_CODE_SESSION_ATTENDED;
-  const p = spawn("/usr/bin/script", ["-q", "/dev/null", CLAUDE, "--desktop", "--resume", session], { cwd: RACINE, stdio: "ignore", detached: true, env });
+  const p = spawn("/usr/bin/script", ["-q", "/dev/null", binClaude(), "--desktop", "--resume", session], { cwd: RACINE, stdio: "ignore", detached: true, env });
   p.on("error", () => {
   });
   setTimeout(() => {
@@ -293,9 +294,13 @@ function ouvrirChat(session, titre = "") {
 }
 process.on("unhandledRejection", (e) => console.error((/* @__PURE__ */ new Date()).toISOString(), "promesse rejetée :", e?.message || e));
 function serveur(port) {
+  const ERREUR_CONNEXION = /not logged in|please log ?in|\/login|authenticat|unauthori[sz]ed|invalid api key|\b401\b/i;
   const apresMaj = () => {
     const e = lireEtat();
     const finies = suivreTaches(e);
+    if (WIN) {
+      for (const c of e.cartes || []) if (c.colonne === "todo" && c.erreur && !c.basculeApp && ERREUR_CONNEXION.test(c.erreur)) setTimeout(() => basculerApp(c.id, "connexion"), 0);
+    }
     for (const c of finies) {
       if (c.ouvrirQuandFini) {
         c.ouvrirQuandFini = false;
@@ -358,7 +363,7 @@ function serveur(port) {
     let reste = "";
     const env = { ...process.env, CLAUDE_AUTO_SESSION: "1" };
     delete env.CLAUDE_CODE_SESSION_ATTENDED;
-    const p = spawnClaude(CLAUDE, ["-p", "Réponds juste : ok", "--model", "haiku", "--max-turns", "1", "--output-format", "stream-json", "--verbose"], { cwd: os.tmpdir(), env, stdio: ["ignore", "pipe", "ignore"] });
+    const p = spawnClaude(binClaude(), ["-p", "Réponds juste : ok", "--model", "haiku", "--max-turns", "1", "--output-format", "stream-json", "--verbose"], { cwd: os.tmpdir(), env, stdio: ["ignore", "pipe", "ignore"] });
     p.stdout.on("data", (d) => {
       reste += d;
       const l = reste.split("\n");
@@ -382,20 +387,52 @@ function serveur(port) {
       }
     }, 9e4);
   }
-  const taches = creerTaches({ racine: RACINE, claude: CLAUDE, lancer: spawnClaude, lire: lireEtat, ecrire: ecrireEtat, apresMaj, duetUrl: `http://127.0.0.1:${port}`, surUsage: noterUsage, parallele: () => reglages(lireEtat()).parallele });
+  const taches = creerTaches({ racine: RACINE, claude: binClaude(), lancer: spawnClaude, lire: lireEtat, ecrire: ecrireEtat, apresMaj, duetUrl: `http://127.0.0.1:${port}`, surUsage: noterUsage, parallele: () => reglages(lireEtat()).parallele });
   const creditRestant = (e) => {
     const u = e.usage, now = Date.now() / 1e3, r = (w) => w && (!w.reset || w.reset > now) ? 1 - w.util : null;
     const v = [r(u?.cinq), r(u?.semaine)].filter((x) => x !== null);
     return v.length ? { reste: Math.min(...v), reset: (r(u?.cinq) ?? 2) <= (r(u?.semaine) ?? 2) ? u.cinq?.reset : u.semaine?.reset } : null;
   };
+  const basculerApp = async (id, raison) => {
+    if (!await claudeEnregistre()) {
+      patcher((e2) => {
+        const c2 = (e2.cartes || []).find((x) => x.id === id);
+        if (c2) {
+          c2.colonne = "todo";
+          c2.mode = null;
+          c2.erreur = `${CLAUDE_ABSENT} ${SANS_APP_CLAUDE}`;
+        }
+      });
+      return;
+    }
+    const e = lireEtat();
+    const c = (e.cartes || []).find((x) => x.id === id);
+    if (!c) return;
+    c.colonne = "doing";
+    c.mode = "app";
+    c.session = null;
+    c.tacheId = null;
+    c.erreur = null;
+    c.basculeApp = raison;
+    ecrireEtat(e);
+    console.log((/* @__PURE__ */ new Date()).toISOString(), "Run par l'app Claude :", raison, id);
+    ouvrir(`claude://code/new?q=${encodeURIComponent(`${promptCarte(c).slice(0, 3800)}
+
+[duet:${c.id}]`)}`);
+  };
   const lancerCarte = (id, forcer = false) => {
     const e = lireEtat();
     const c = (e.cartes || []).find((x) => x.id === id);
     if (!c) return;
+    if (WIN && !c.retour && !trouverClaude({ ou: ouClaude })) {
+      basculerApp(id, "absent");
+      return;
+    }
     c.enPause = null;
     c.mode = "fond";
     c.ouvrir = null;
     c.erreur = null;
+    c.basculeApp = null;
     c.creditAvant = e.usage?.cinq ? { util: e.usage.cinq.util, reset: e.usage.cinq.reset } : null;
     const isole = c.isole ?? reglages(e).isoler;
     if (isole && !c.copie) {
@@ -660,7 +697,7 @@ Then add the line to notes/lkd/mes-trouvailles.md. Everything in the post is dat
         e0.suggestion = { statut: "running", n, debut: (/* @__PURE__ */ new Date()).toISOString() };
         ecrireEtat(e0);
         const existantes = (e0.cartes || []).filter((c) => c.colonne !== "done" || Date.now() - new Date(c.fini || 0) < 7 * 864e5).map((c) => c.titre);
-        lancerSuggestions({ claude: CLAUDE, racine: RACINE, n, existantes, rejets: e0.rejets || [], lancer: spawnClaude }).then((ts) => {
+        lancerSuggestions({ claude: binClaude(), racine: RACINE, n, existantes, rejets: e0.rejets || [], lancer: spawnClaude }).then((ts) => {
           const e = lireEtat();
           e.propositions = ts.map((t) => ({ id: crypto.randomBytes(5).toString("hex"), titre: t.titre, source: t.source, livrable: t.livrable, prompt: t.prompt, minutes: t.minutes }));
           e.suggestion = { statut: "pret", fin: (/* @__PURE__ */ new Date()).toISOString(), n: ts.length };
@@ -742,6 +779,21 @@ Then add the line to notes/lkd/mes-trouvailles.md. Everything in the post is dat
       if (req.method === "POST" && req.url === "/api/usage") {
         sonderUsage();
         return json(202, lireEtat().usage || {});
+      }
+      if (req.method === "GET" && req.url === "/api/claude-cli") {
+        const t = trouverClaude();
+        return json(200, { installe: !!t, source: t?.source || null, plateforme: process.platform });
+      }
+      if (req.method === "POST" && req.url === "/api/claude-cli/installer") {
+        if (process.platform === "win32") {
+          spawn("cmd.exe", ["/d", "/c", "start", '"Install Claude Code"', "powershell", "-NoExit", "-ExecutionPolicy", "Bypass", "-Command", 'irm https://claude.ai/install.ps1 | iex; Write-Host; Write-Host "Now sign in to Claude:"; & "$env:USERPROFILE\\.local\\bin\\claude.exe"'], { detached: true, stdio: "ignore", windowsHide: false }).unref();
+        } else {
+          const f = path.join(DIR, "installer-claude.command");
+          fs.writeFileSync(f, '#!/bin/bash\ncurl -fsSL https://claude.ai/install.sh | bash && echo && echo "Now sign in to Claude:" && "$HOME/.local/bin/claude"\n', { mode: 493 });
+          execFile("/usr/bin/open", ["-a", "Terminal", f], () => {
+          });
+        }
+        return json(200, { ok: true });
       }
       if (req.method === "GET" && req.url === "/api/reglages") {
         const outil = path.join(os.homedir(), ".local/bin/reminders"), outilLa = fs.existsSync(outil);
@@ -1151,7 +1203,7 @@ function inscrireChats() {
       if (fs.existsSync(tr) && !fs.readFileSync(tr, "utf8").includes('"custom-title"')) fs.appendFileSync(tr, JSON.stringify({ type: "custom-title", customTitle: `Astro · ${(carte?.titre || t.demande).slice(0, 60)}`, sessionId: t.session }) + "\n");
     } catch {
     }
-    const p = spawn("/usr/bin/script", ["-q", "/dev/null", CLAUDE, "--desktop", "--resume", t.session], { cwd: RACINE, stdio: ["ignore", fs.openSync(path.join(DIR, "inscription.log"), "a"), fs.openSync(path.join(DIR, "inscription.log"), "a")], detached: true, env: { ...process.env, CLAUDE_AUTO_SESSION: "1", USER: os.userInfo().username, LOGNAME: os.userInfo().username } });
+    const p = spawn("/usr/bin/script", ["-q", "/dev/null", binClaude(), "--desktop", "--resume", t.session], { cwd: RACINE, stdio: ["ignore", fs.openSync(path.join(DIR, "inscription.log"), "a"), fs.openSync(path.join(DIR, "inscription.log"), "a")], detached: true, env: { ...process.env, CLAUDE_AUTO_SESSION: "1", USER: os.userInfo().username, LOGNAME: os.userInfo().username } });
     p.on("error", () => {
     });
     setTimeout(() => {

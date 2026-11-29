@@ -150,6 +150,7 @@ function fenetre(cadre, cliquable) {
     skipTaskbar: true,
     alwaysOnTop: true,
     title: "",
+    icon: path.join(__dirname, "icone.ico"),
     titleBarStyle: "hidden",
     thickFrame: false,
     roundedCorners: false,

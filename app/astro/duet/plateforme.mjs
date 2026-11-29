@@ -67,23 +67,51 @@ export function parentDisparu({ plat = process.platform, ppid = process.ppid, tu
 }
 export const CLAUDE_ABSENT = "Claude Code isn't installed on this PC, so Astro can't run tasks in the background. Install it, then press Run again.";
 export const CLAUDE_INSTALL = { page: "https://code.claude.com/docs/en/setup", commande: "irm https://claude.ai/install.ps1 | iex" };
-export function trouverClaude({ plat = process.platform, home = os.homedir(), env = process.env, existe = fs.existsSync, lire = (f) => fs.readFileSync(f, "utf8"), ou = () => [], noeud = env.DUET_NODE || process.execPath } = {}) {
-  if (plat !== "win32") return { cmd: binClaude({ plat, home, env, existe }), prefixe: [], via: "defaut" };
-  const w = path.win32;
-  const depuis = (f, via) => {
-    if (!f || !existe(f)) return null;
-    if (/\.js$/i.test(f)) return { cmd: noeud, prefixe: [f], via };
-    if (!/\.(cmd|bat)$/i.test(f)) return { cmd: f, prefixe: [], via };
-    const dossierPaquet = w.join(w.dirname(f), "node_modules", "@anthropic-ai", "claude-code");
+export function trouverClaude(o = {}) {
+  const plat = o.plat ?? o.plateforme ?? process.platform, env = o.env ?? process.env, home = o.home ?? o.maison ?? os.homedir();
+  const existe = o.existe ?? fs.existsSync, lire = o.lire ?? ((f) => fs.readFileSync(f, "utf8")), ou = o.ou ?? (() => []);
+  const lister = o.lister ?? ((d) => {
     try {
-      const pj = JSON.parse(lire(w.join(dossierPaquet, "package.json"))), bin = typeof pj.bin === "string" ? pj.bin : pj.bin?.claude;
+      return fs.readdirSync(d);
+    } catch {
+      return [];
+    }
+  }), noeud = o.noeud ?? env.DUET_NODE ?? process.execPath;
+  const win = plat === "win32", P = win ? path.win32 : path.posix;
+  const lancement = (f) => {
+    if (!f || !existe(f)) return null;
+    if (!win) return { cmd: f, prefixe: [] };
+    if (/\.js$/i.test(f)) return { cmd: noeud, prefixe: [f] };
+    if (!/\.(cmd|bat)$/i.test(f)) return { cmd: f, prefixe: [] };
+    const dossierPaquet = P.join(P.dirname(f), "node_modules", "@anthropic-ai", "claude-code");
+    try {
+      const pj = JSON.parse(lire(P.join(dossierPaquet, "package.json"))), bin = typeof pj.bin === "string" ? pj.bin : pj.bin?.claude;
       if (bin) {
-        const cible = w.resolve(dossierPaquet, bin);
-        if (existe(cible)) return /\.js$/i.test(cible) ? { cmd: noeud, prefixe: [cible], via } : { cmd: cible, prefixe: [], via };
+        const cible = P.resolve(dossierPaquet, bin);
+        if (existe(cible)) return /\.js$/i.test(cible) ? { cmd: noeud, prefixe: [cible] } : { cmd: cible, prefixe: [] };
       }
     } catch {
     }
     return null;
   };
-  return depuis(env.CLAUDE_BIN, "CLAUDE_BIN") || depuis(w.join(home, ".local", "bin", "claude.exe"), "natif") || [...ou("claude")].sort((a, b) => /\.exe$/i.test(b) - /\.exe$/i.test(a)).map((f) => depuis(f, "PATH")).find(Boolean) || depuis(w.join(env.APPDATA || w.join(home, "AppData", "Roaming"), "npm", "claude.cmd"), "npm") || null;
+  const essayer = (f, source, via) => {
+    const l = lancement(f);
+    return l ? { chemin: f, source, via, ...l } : null;
+  };
+  const exe = win ? "claude.exe" : "claude";
+  const dansPath = String(env.PATH || "").split(win ? ";" : ":").filter(Boolean).flatMap((d) => win ? [P.join(d, "claude.exe"), P.join(d, "claude.cmd")] : [P.join(d, "claude")]);
+  const viaOu = [...ou("claude")].sort((a, b) => /\.exe$/i.test(b) - /\.exe$/i.test(a));
+  const trouve = essayer(env.CLAUDE_BIN, "reglage", "CLAUDE_BIN") || essayer(P.join(home, ".local", "bin", exe), "commande", "natif") || [...dansPath, ...viaOu].map((f) => essayer(f, "commande", "PATH")).find(Boolean) || win && essayer(P.join(env.APPDATA || P.join(home, "AppData", "Roaming"), "npm", "claude.cmd"), "commande", "npm");
+  if (trouve) return trouve;
+  const appdata = env.APPDATA || P.join(home, "AppData", "Roaming"), local = env.LOCALAPPDATA || P.join(home, "AppData", "Local");
+  const bases = win ? [P.join(appdata, "Claude", "claude-code"), P.join(local, "Claude", "claude-code"), P.join(local, "AnthropicClaude", "claude-code")] : [P.join(home, "Library", "Application Support", "Claude", "claude-code")];
+  for (const base of bases) {
+    const versions = lister(base).filter((v) => /^\d+\.\d+\.\d+$/.test(v)).sort((a, b) => b.localeCompare(a, "en", { numeric: true }));
+    for (const v of versions) for (const id of lister(P.join(base, v))) {
+      const f = win ? P.join(base, v, id, "claude.exe") : P.join(base, v, id, "claude.app", "Contents", "MacOS", "claude");
+      const r = essayer(f, "app", "app");
+      if (r) return r;
+    }
+  }
+  return null;
 }

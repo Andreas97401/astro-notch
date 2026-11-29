@@ -62,6 +62,10 @@ Bloc 'Claude Code' {
   $ou = @(Get-Command claude.exe, claude.cmd -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }); $cands += "PATH: $(if ($ou.Count) { $ou -join ' ; ' } else { 'absent' })"
   $npm = Join-Path $env:APPDATA 'npm\claude.cmd'; $cands += "npm: $npm = $(Test-Path -LiteralPath $npm)"
   foreach ($x in $cands) { Ligne "Claude Code $x" }
+  # Copie de Claude Code embarquee par l'app Claude : emplacement Windows non documente, on liste ce qui existe
+  foreach ($b in @((Join-Path $env:APPDATA 'Claude'), (Join-Path $env:LOCALAPPDATA 'Claude'), (Join-Path $env:LOCALAPPDATA 'AnthropicClaude'))) {
+    if (Test-Path -LiteralPath $b) { Get-ChildItem -LiteralPath $b -Recurse -Directory -Filter 'claude-code' -ErrorAction SilentlyContinue -Depth 4 | ForEach-Object { Ligne "Dossier claude-code : $($_.FullName)"; Get-ChildItem -LiteralPath $_.FullName -Recurse -Filter 'claude*.exe' -ErrorAction SilentlyContinue -Depth 3 | Select-Object -First 5 | ForEach-Object { Ligne "  exe : $($_.FullName)" } } }
+  }
   if (-not ((Test-Path -LiteralPath $natif) -or $ou.Count -or (Test-Path -LiteralPath $npm) -or $env:CLAUDE_BIN)) { Ligne 'Claude Code: ABSENT (Tasks ne marche pas / Tasks will not run). Installer / install: irm https://claude.ai/install.ps1 | iex' }
   Ligne "Lien claude:// (app Claude) / link: $(Test-Path 'Registry::HKEY_CLASSES_ROOT\claude')"
 }
