@@ -103,8 +103,12 @@ export function trouverClaude(o = {}) {
   const viaOu = [...ou("claude")].sort((a, b) => /\.exe$/i.test(b) - /\.exe$/i.test(a));
   const trouve = essayer(env.CLAUDE_BIN, "reglage", "CLAUDE_BIN") || essayer(P.join(home, ".local", "bin", exe), "commande", "natif") || [...dansPath, ...viaOu].map((f) => essayer(f, "commande", "PATH")).find(Boolean) || win && essayer(P.join(env.APPDATA || P.join(home, "AppData", "Roaming"), "npm", "claude.cmd"), "commande", "npm");
   if (trouve) return trouve;
-  const appdata = env.APPDATA || P.join(home, "AppData", "Roaming"), local = env.LOCALAPPDATA || P.join(home, "AppData", "Local");
-  const bases = win ? [P.join(appdata, "Claude", "claude-code"), P.join(local, "Claude", "claude-code"), P.join(local, "AnthropicClaude", "claude-code")] : [P.join(home, "Library", "Application Support", "Claude", "claude-code")];
+  if (win) {
+    const f = chercherCopieApp({ home, env, lister: o.listerEntrees });
+    const r = f && essayer(f, "app", "app");
+    return r || null;
+  }
+  const bases = [P.join(home, "Library", "Application Support", "Claude", "claude-code")];
   for (const base of bases) {
     const versions = lister(base).filter((v) => /^\d+\.\d+\.\d+$/.test(v)).sort((a, b) => b.localeCompare(a, "en", { numeric: true }));
     for (const v of versions) for (const id of lister(P.join(base, v))) {
@@ -114,4 +118,34 @@ export function trouverClaude(o = {}) {
     }
   }
   return null;
+}
+export const BASES_APP_CLAUDE = (home, env) => {
+  const w = path.win32, a = env.APPDATA || w.join(home, "AppData", "Roaming"), l = env.LOCALAPPDATA || w.join(home, "AppData", "Local");
+  return [w.join(l, "AnthropicClaude"), w.join(l, "Programs", "Claude"), w.join(a, "Claude"), w.join(l, "Claude")];
+};
+export function chercherCopieApp({ home = os.homedir(), env = process.env, lister = null, profondeur = 4, plafond = 4e3 } = {}) {
+  const w = path.win32;
+  const entrees = lister || ((d) => {
+    try {
+      return fs.readdirSync(d, { withFileTypes: true }).map((e) => ({ nom: e.name, dossier: e.isDirectory() }));
+    } catch {
+      return [];
+    }
+  });
+  const trouves = [];
+  let vus = 0;
+  const parcourir = (d, n, sousClaudeCode) => {
+    if (vus++ > plafond) return;
+    for (const e of entrees(d)) {
+      const f = w.join(d, e.nom);
+      if (!e.dossier) {
+        if (sousClaudeCode && /^claude\.exe$/i.test(e.nom)) trouves.push(f);
+        continue;
+      }
+      if (n < profondeur) parcourir(f, n + 1, sousClaudeCode || /^claude-code$/i.test(e.nom));
+    }
+  };
+  for (const b of BASES_APP_CLAUDE(home, env)) parcourir(b, 0, false);
+  const version = (f) => (f.match(/\\(\d+\.\d+\.\d+)\\/) || [])[1] || "0.0.0";
+  return trouves.sort((x, y) => version(y).localeCompare(version(x), "en", { numeric: true }))[0] || null;
 }

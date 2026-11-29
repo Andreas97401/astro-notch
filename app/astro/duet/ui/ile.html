@@ -8325,6 +8325,9 @@ body.tuto #ile {
   position: relative;
   z-index: 1;
 }
+#avBan .poussiere-m {
+  inset: -26% -38% 22% -38%;
+}
 #avMini .poussiere-m {
   inset: auto;
   left: 2px;
@@ -8521,12 +8524,35 @@ html.win body.veille #etatMini {
   opacity: 0;
   pointer-events: none;
 }
+html.win body.intro #ile,
+html.win body.tuto #ile,
+html.win body.ouvert #ile,
+html.win body.banniere #ile,
+html.win body.peek #ile {
+  border-radius: 30px !important;
+}
+html.win .tu-passer {
+  min-width: 64px;
+  min-height: 34px;
+  padding: 8px 16px;
+  font-size: 13px;
+}
+html.win .tu-bas .btn {
+  min-width: 72px;
+  min-height: 36px;
+  padding: 9px 18px;
+}
 .aide-claude {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin: 8px 0 2px;
+}
+.aide-claude .aide-t {
+  font-size: 12px;
+  color: var(--sub);
+  flex-basis: 100%;
 }
 .aide-claude code {
   font-size: 11px;
@@ -8583,6 +8609,24 @@ html.win body.veille #etatMini {
 }
 .tw-cli-etat.ok {
   color: #30D158;
+}
+.tu-passer {
+  min-width: 64px;
+  min-height: 34px;
+  padding: 8px 16px !important;
+  margin: -6px -10px -6px 0;
+  font-size: 13px !important;
+}
+.tu-bas .btn {
+  min-height: 38px;
+  padding-left: 20px;
+  padding-right: 20px;
+}
+.ligne-r.maj {
+  cursor: default;
+}
+.maj-go {
+  cursor: pointer;
 }
 </style>
 <script>window.__gen = 0;
@@ -8721,15 +8765,29 @@ function annoncerBascules() {
   }
 }
 setInterval(annoncerBascules, 1e3);
-const aideClaude = (t) => /isn't installed on this PC/.test(t || "") ? `<div class="aide-claude"><button class="btn gris" data-aide-claude="page">Install guide</button><button class="btn gris" data-aide-claude="copier">Copy install command</button><code>${AIDE_CLAUDE.commande}</code></div>` : "";
-document.addEventListener("click", (e) => {
+const aideClaude = (c) => {
+  if (c.attenteInstall) return `<div class="aide-claude"><span class="aide-t">Installing Claude Code. Sign in in the window that opened: the task then starts by itself.</span><button class="btn gris" data-aide-claude="app" data-carte="${c.id}">Open in Claude app instead</button></div>`;
+  if (c.besoinClaude) return `<div class="aide-claude"><button class="btn orange" data-aide-claude="installer" data-carte="${c.id}">Install Claude Code</button><button class="btn gris" data-aide-claude="app" data-carte="${c.id}">Open in Claude app instead</button><button class="btn gris" data-aide-claude="page">Install guide</button></div>`;
+  return /isn't installed on this PC/.test(c.erreur || "") ? `<div class="aide-claude"><button class="btn gris" data-aide-claude="page">Install guide</button><button class="btn gris" data-aide-claude="copier">Copy install command</button><code>${AIDE_CLAUDE.commande}</code></div>` : "";
+};
+document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-aide-claude]");
   if (!b) return;
   e.stopPropagation();
-  if (b.dataset.aideClaude === "page") window.open(AIDE_CLAUDE.page);
-  else {
+  const quoi = b.dataset.aideClaude, carte = b.dataset.carte;
+  if (quoi === "page") return window.open(AIDE_CLAUDE.page);
+  if (quoi === "copier") {
     natif({ type: "copier", texte: AIDE_CLAUDE.commande });
-    toast("Copied. Paste it in PowerShell.");
+    return toast("Copied. Paste it in PowerShell.");
+  }
+  if (quoi === "installer") {
+    await fetch("/api/claude-cli/installer", { method: "POST", body: JSON.stringify({ carte }) });
+    toast("A window opens to install Claude Code. Sign in there, the task then runs by itself.");
+    return lire(true);
+  }
+  if (quoi === "app") {
+    await fetch(`/api/cartes/${carte}/via-app`, { method: "POST" });
+    return lire(true);
   }
 }, true);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -9039,7 +9097,7 @@ function carteHtml(c) {
   return `<div class="carte ${enCours ? "encours" : ""} ${c.colonne === "done" ? "fini" : ""}" draggable="${c.colonne === "done" ? "false" : "true"}" data-id="${c.id}">
     <b>${esc(c.titre)}</b>${c.detail && c.colonne !== "done" ? `<p>${esc(c.detail)}</p>` : ""}${c.livrable && c.colonne === "todo" ? `<p class="livrable">${esc(c.livrable)}</p>` : ""}${c.colonne === "done" && c.resultat ? `<p>${esc(c.resultat.split("\n")[0])}</p>` : ""}
     ${enCours ? `<div class="etape">${esc(t?.etapes?.at(-1)?.texte || (t?.statut === "queued" ? "Waiting its turn" : "Starting…"))}</div>` : ""}
-    ${c.erreur ? `<div class="err">${esc(c.erreur)}</div>${aideClaude(c.erreur)}` : ""}
+    ${c.erreur ? `<div class="err">${esc(c.erreur)}</div>${aideClaude(c)}` : ""}
     <div class="meta"><span class="puce ${c.origine === "duet" ? "duet" : ""}">${c.origine === "duet" ? "Astro" : "You"}</span>${c.minutes ? `<span class="puce">${c.minutes} min</span>` : ""}${c.minutes ? "" : `<span class="puce">${depuis(c.fini || c.maj || c.cree)}</span>`}
       <span class="act">${c.colonne === "todo" ? `<button class="mini edit" data-editer="${c.id}" title="Edit"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button class="mini go" data-col="doing" title="Run"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M8 5.5v13l10-6.5z"/></svg></button>` : ""}${c.colonne === "doing" ? `<button class="mini" data-col="todo" title="Stop"><svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>` : ""}${c.colonne === "done" ? `<button class="mini ok" data-copier="${c.id}" title="Copy result"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/></svg></button><button class="mini" data-claude="${c.id}" title="Open chat"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h9v9M18 6 7 17"/></svg></button><button class="mini go" data-relancer="${c.id}" title="Run again"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg></button><button class="mini ok" data-archiver="${c.id}" title="Mark as done"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg></button>` : ""}${c.colonne === "todo" && c.origine === "duet" ? `<button class="mini x" data-rejeter="${c.id}" title="Not useful"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>` : `<button class="mini x" data-suppr="${c.id}" title="Remove"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`}</span></div></div>`;
 }
@@ -9105,7 +9163,7 @@ function rendreBoard(todo, doing, done) {
     <label class="ed-champ ed-court"><span>Estimate <small>(minutes, optional)</small></span><input id="edMinutes" type="number" min="1" max="600" step="1" value="${c.minutes || ""}"></label>
     ${c.origine === "rmd" ? '<p class="ed-note">This only changes the task in Astro. The reminder in Apple Reminders keeps its text.</p>' : ""}
     <div class="barre-t"><button class="btn vert" data-enregistrer-edit="${c.id}">Save</button><button class="btn gris" data-annuler-edit>Cancel</button></div></div>` : c ? `<div class="fiche ${c.colonne}"><div class="fiche-tete"><i class="pastille ${c.origine === "duet" ? "duet" : c.origine === "rmd" ? "rmd" : ""}"></i><b>${esc(c.titre)}</b>${c.minutes ? `<span class="min">${c.minutes} min</span>` : ""}<button class="mini" data-fermer title="Close">${ico.x}</button></div>
-    ${c.erreur && c.colonne === "todo" ? `<p class="err-fiche">${esc(c.erreur)}</p>${aideClaude(c.erreur)}` : ""}
+    ${c.erreur && c.colonne === "todo" ? `<p class="err-fiche">${esc(c.erreur)}</p>${aideClaude(c)}` : ""}
     ${c.detail ? `<p><em>Why</em>${esc(c.detail)}</p>` : ""}${c.livrable ? `<p><em>Ready</em>${esc(c.livrable)}</p>` : ""}
     ${c.resultat ? `<div class="rendu">${md(c.resultat)}</div>` : ""}
     ${c.colonne === "doing" ? (() => {
@@ -9181,8 +9239,15 @@ function taille() {
   css.setProperty("--h", h + "px");
   const b = document.body.classList, cs = getComputedStyle(document.body), varW = parseFloat(cs.getPropertyValue("--W")) || 880, aile = parseFloat(cs.getPropertyValue("--aile")) || 111;
   const win = document.documentElement.classList.contains("win"), veille = win && b.contains("veille") && !ouvert;
-  const lg = veille ? 56 : b.contains("intro") ? 560 : b.contains("tuto") ? 660 : ouvert ? varW : NW + 2 * aile + (b.contains("annonce") ? 170 : b.contains("peek") ? 70 : 0);
-  const ht = veille ? 20 : (b.contains("intro") ? 172 : b.contains("tuto") ? Math.min(innerHeight - 16, 430) : ouvert ? h : NH + (b.contains("annonce") ? 60 : b.contains("peek") ? 54 : 0)) + (win && !ouvert ? 6 : 0);
+  let lg = veille ? 56 : b.contains("intro") ? 560 : b.contains("tuto") ? 660 : ouvert ? varW : NW + 2 * aile + (b.contains("annonce") ? 170 : b.contains("peek") ? 70 : 0);
+  let ht = veille ? 20 : (b.contains("intro") ? 172 : b.contains("tuto") ? Math.min(innerHeight - 16, 430) : ouvert ? h : NH + (b.contains("annonce") ? 60 : b.contains("peek") ? 54 : 0)) + (win && !ouvert ? 6 : 0);
+  if (win && !veille) {
+    const ri = $("ile").getBoundingClientRect();
+    if (ri.width) {
+      lg = Math.max(lg, ri.width + 8);
+      ht = Math.max(ht, ri.bottom + 4);
+    }
+  }
   const z = [innerWidth / 2 - lg / 2, 0, lg, ht].join();
   if (z !== taille.z) {
     taille.z = z;
@@ -10125,12 +10190,18 @@ document.addEventListener("click", async (e) => {
     lire(true);
   }
   if (b.dataset.archiver) {
-    const ca = cartes().find((c) => c.id === b.dataset.archiver);
+    const ca = cartes().find((c) => c.id === b.dataset.archiver), rep = await fetch(`/api/cartes/${b.dataset.archiver}`, { method: "POST", body: JSON.stringify({ colonne: "archive" }) }).catch(() => null);
+    if (!rep || !rep.ok) {
+      const j = rep ? await rep.json().catch(() => ({})) : {};
+      son("refuse");
+      toast(j.erreur || "Could not mark it as done. Try again");
+      htmlBoard = "";
+      return lire(true);
+    }
     toast(ca?.rmd ? `Done. Reminder ticked in ${ca.rmd.liste || "Reminders"}` : "Done");
     son("fini");
     confettis(r.left, r.top, 50);
     flash("fete");
-    await fetch(`/api/cartes/${b.dataset.archiver}`, { method: "POST", body: JSON.stringify({ colonne: "archive" }) });
     htmlBoard = "";
     lire(true);
   }
@@ -10683,6 +10754,36 @@ async function sauver(p) {
   rendreReglages();
   await fetch("/api/reglages", { method: "POST", body: JSON.stringify(p) });
 }
+let etatMajW = null;
+const TEXTE_MAJ = (e) => !e ? "Checking for updates…" : e.statut === "uptodate" ? `Astro is up to date (v${e.version})` : e.statut === "available" ? `v${e.disponible} is available (you have v${e.version})` : e.statut === "checking" ? "Checking for updates…" : e.statut === "downloading" ? "Downloading…" : e.statut === "installing" ? "Installing… Astro restarts by itself" : e.statut === "error" ? e.erreur || "The update failed" : e.statut === "unavailable" ? `v${e.version}. Updates work in the installed app only` : `v${e.version}`;
+const BOUTON_MAJ = (e) => !e || ["checking", "downloading", "installing", "unavailable"].includes(e.statut) ? "" : e.statut === "available" ? '<span class="q-lib maj-go" data-maj="installer">Update now</span>' : e.statut === "error" ? '<span class="q-lib maj-go" data-maj="reessayer">Try again</span>' : '<span class="q-lib maj-go" data-maj="verifier">Check</span>';
+function ligneMaj() {
+  if (!window.astroWin) return "";
+  return `<section class="lignes"><div class="ligne-r maj" id="ligneMaj"><span class="r-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/></svg></span><div><b>Updates</b><span id="majTexte">${esc(TEXTE_MAJ(etatMajW))}</span></div><span id="majBouton">${BOUTON_MAJ(etatMajW)}</span></div></section>`;
+}
+window.majAstro = (e) => {
+  etatMajW = e;
+  const t = $("majTexte"), b = $("majBouton");
+  if (t) t.textContent = TEXTE_MAJ(e);
+  if (b) b.innerHTML = BOUTON_MAJ(e);
+};
+if (window.astroWin) {
+  window.astroWin.etatMaj().then((e) => {
+    window.majAstro(e);
+    if (e.statut === "idle") window.astroWin.verifier().then(window.majAstro);
+  }).catch(() => {
+  });
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-maj]");
+  if (!b || !window.astroWin) return;
+  e.stopPropagation();
+  if (b.dataset.maj === "installer") window.majAstro(await window.astroWin.mettreAJour());
+  else if (b.dataset.maj === "reessayer") {
+    const r = await window.astroWin.verifier();
+    window.majAstro(r.statut === "available" ? await window.astroWin.mettreAJour() : r);
+  } else window.majAstro(await window.astroWin.verifier());
+}, true);
 function rendreReglages() {
   const ok = (v) => `<span class="interrupteur ${v ? "on" : ""}" aria-hidden="true"><i></i></span>`;
   $("v-reglages").innerHTML = `<div class="reg">
@@ -10705,7 +10806,7 @@ function rendreReglages() {
     return `<div class="ligne-r etat-cc"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><div><b><i class="pt ${!h ? "" : bon ? "vert" : "rouge"}"></i>Claude Code connection</b><span>${!h ? "Not checked yet" : bon ? `Connected: requests and chats from every Claude Code chat reach Astro${h.repare ? ". Hooks were missing and have been put back" : ""}` : `Not connected${h.erreur ? `: ${esc(h.erreur)}` : h.manquants?.length ? `: missing ${esc(h.manquants.join(", "))}` : ""}`}</span></div><button class="btn gris" id="verifierHooks">Check again</button></div>`;
   })()}</section>
     <section class="lignes"><button class="ligne-r" id="rejouerTuto"><span class="r-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10.5 9v6l4.5-3z"/></svg></span><div><b>Replay the tour</b><span>The short walkthrough shown the first time Astro opens</span></div><span class="q-lib" style="color:var(--accent)">Play</span></button></section>
-    <section class="lignes"><button class="ligne-r quitter" id="quitter" aria-label="Quit Astro" aria-describedby="quitterDesc"><span class="r-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v7"/><path d="M7.5 7a7 7 0 1 0 9 0"/></svg></span><div><b>Quit Astro</b><span id="quitterDesc">${enCoursN() ? `${enCoursN()} task${enCoursN() > 1 ? "s" : ""} running will stop. ` : ""}Open Astro from Applications to start it again</span></div><span class="q-lib">Quit</span></button></section></div>`;
+    ${ligneMaj()}<section class="lignes"><button class="ligne-r quitter" id="quitter" aria-label="Quit Astro" aria-describedby="quitterDesc"><span class="r-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v7"/><path d="M7.5 7a7 7 0 1 0 9 0"/></svg></span><div><b>Quit Astro</b><span id="quitterDesc">${enCoursN() ? `${enCoursN()} task${enCoursN() > 1 ? "s" : ""} running will stop. ` : ""}Open Astro from Applications to start it again</span></div><span class="q-lib">Quit</span></button></section></div>`;
   $("v-reglages").querySelectorAll("[data-bascule]").forEach((b) => {
     b.setAttribute("role", "switch");
     b.setAttribute("aria-checked", !!b.querySelector(".interrupteur.on"));
@@ -10995,7 +11096,8 @@ if (document.documentElement.classList.contains("win")) {
     if (calmeW !== b.contains("veille")) {
       b.toggle("veille", calmeW);
       taille();
-    }
+      relayerEffets?.();
+    } else taille();
   }, 400);
 }
 setInterval(() => {

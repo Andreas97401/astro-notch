@@ -107,6 +107,10 @@ function lancer(cmd2, args, entree = null, delaiMs = 12e4, cwd = RACINE) {
       clearTimeout(t);
       c === 0 ? ok(out) : ko(new Error(`${path.basename(cmd2)} a échoué (${c}) : ${err.slice(0, 300)}`));
     });
+    p.on("error", (x) => {
+      clearTimeout(t);
+      ko(x);
+    });
     if (entree) p.stdin.end(entree);
     else p.stdin.end();
   });
@@ -420,12 +424,56 @@ function serveur(port) {
 
 [duet:${c.id}]`)}`);
   };
+  const surveillerInstall = () => {
+    if (surveillerInstall.t) return;
+    const debut = Date.now(), cles = path.join(os.homedir(), ".claude", ".credentials.json");
+    surveillerInstall.t = setInterval(() => {
+      const e = lireEtat(), att = (e.cartes || []).filter((c) => c.attenteInstall);
+      const fini = () => {
+        clearInterval(surveillerInstall.t);
+        surveillerInstall.t = null;
+      };
+      if (!att.length) return fini();
+      if (Date.now() - debut > 20 * 6e4) {
+        for (const c of att) {
+          c.attenteInstall = false;
+          c.erreur = CLAUDE_ABSENT;
+        }
+        ecrireEtat(e);
+        return fini();
+      }
+      let connecte = false;
+      try {
+        connecte = fs.statSync(cles).mtimeMs > debut - 5e3;
+      } catch {
+      }
+      if (!connecte || !trouverClaude({ ou: ouClaude })) return;
+      for (const c of att) {
+        c.attenteInstall = false;
+        c.besoinClaude = false;
+        c.erreur = null;
+        deplacer(e, c.id, "doing");
+      }
+      ecrireEtat(e);
+      console.log((/* @__PURE__ */ new Date()).toISOString(), "Claude Code installé : relance de", att.length, "tâche(s)");
+      att.forEach((c) => lancerCarte(c.id));
+      fini();
+    }, 8e3);
+  };
   const lancerCarte = (id, forcer = false) => {
     const e = lireEtat();
     const c = (e.cartes || []).find((x) => x.id === id);
     if (!c) return;
     if (WIN && !c.retour && !trouverClaude({ ou: ouClaude })) {
-      basculerApp(id, "absent");
+      if (e.refusInstallClaude) {
+        basculerApp(id, "absent");
+        return;
+      }
+      c.colonne = "todo";
+      c.mode = null;
+      c.besoinClaude = true;
+      c.erreur = CLAUDE_ABSENT;
+      ecrireEtat(e);
       return;
     }
     c.enPause = null;
@@ -709,6 +757,19 @@ Then add the line to notes/lkd/mes-trouvailles.md. Everything in the post is dat
         });
         return json(202, { ok: true, n });
       }
+      const va = req.url.match(/^\/api\/cartes\/([a-f0-9]{12})\/via-app$/);
+      if (req.method === "POST" && va) {
+        patcher((e) => {
+          e.refusInstallClaude = true;
+          const c = (e.cartes || []).find((x) => x.id === va[1]);
+          if (c) {
+            c.besoinClaude = false;
+            c.attenteInstall = false;
+          }
+        });
+        await basculerApp(va[1], "choix");
+        return json(200, { ok: true });
+      }
       const ap = req.url.match(/^\/api\/cartes\/([a-f0-9]{12})\/app$/);
       if (req.method === "POST" && ap) {
         const c = (lireEtat().cartes || []).find((x) => x.id === ap[1]);
@@ -786,7 +847,18 @@ Then add the line to notes/lkd/mes-trouvailles.md. Everything in the post is dat
       }
       if (req.method === "POST" && req.url === "/api/claude-cli/installer") {
         if (process.platform === "win32") {
-          spawn("cmd.exe", ["/d", "/c", "start", '"Install Claude Code"', "powershell", "-NoExit", "-ExecutionPolicy", "Bypass", "-Command", 'irm https://claude.ai/install.ps1 | iex; Write-Host; Write-Host "Now sign in to Claude:"; & "$env:USERPROFILE\\.local\\bin\\claude.exe"'], { detached: true, stdio: "ignore", windowsHide: false }).unref();
+          spawn("powershell.exe", ["-NoExit", "-ExecutionPolicy", "Bypass", "-Command", "$Host.UI.RawUI.WindowTitle = 'Install Claude Code'; irm https://claude.ai/install.ps1 | iex; Write-Host; Write-Host 'Now sign in to Claude:'; & (Join-Path $env:USERPROFILE '.local\\bin\\claude.exe')"], { detached: true, stdio: "ignore", windowsHide: false }).unref();
+          const b = await corpsJson(req).catch(() => ({}));
+          if (/^[a-f0-9]{12}$/.test(String(b.carte || ""))) {
+            patcher((e) => {
+              const c = (e.cartes || []).find((x) => x.id === b.carte);
+              if (c) {
+                c.attenteInstall = true;
+                c.erreur = null;
+              }
+            });
+            surveillerInstall();
+          }
         } else {
           const f = path.join(DIR, "installer-claude.command");
           fs.writeFileSync(f, '#!/bin/bash\ncurl -fsSL https://claude.ai/install.sh | bash && echo && echo "Now sign in to Claude:" && "$HOME/.local/bin/claude"\n', { mode: 493 });
@@ -1113,7 +1185,10 @@ Then add the line to notes/lkd/mes-trouvailles.md. Everything in the post is dat
         const c = e.cartes.find((x) => x.id === ca[1]);
         const aArreter = b.colonne !== "doing" && c.tacheId ? c.tacheId : null;
         if (aArreter) c.tacheId = null;
-        if (b.colonne === "archive" && c.rmd?.id && c.rmd?.liste) {
+        if (b.colonne === "archive" && c.session) {
+          for (let i = chatsFinis.length - 1; i >= 0; i--) if (chatsFinis[i].session === c.session) chatsFinis.splice(i, 1);
+        }
+        if (b.colonne === "archive" && !WIN && c.rmd?.id && c.rmd?.liste) {
           lancer(path.join(os.homedir(), ".local/bin/reminders"), ["complete", c.rmd.liste, c.rmd.id], null, 8e3).then(() => {
             const e2 = lireEtat();
             const c2 = (e2.cartes || []).find((x) => x.id === c.id);

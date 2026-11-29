@@ -177,6 +177,11 @@ window.addEventListener("drop", async (e) => {
   ipcRenderer.send("duet", { type: "log", texte: `depot: ${cle}, clés ${Object.keys(c[1]).join(",")}, serveur ${code}` });
   appelPage("depotFait", code, cle, j);
 }, true);
+contextBridge.exposeInMainWorld("astroWin", {
+  etatMaj: () => ipcRenderer.invoke("maj:etat"),
+  verifier: () => ipcRenderer.invoke("maj:verifier"),
+  mettreAJour: () => ipcRenderer.invoke("maj:installer")
+});
 contextBridge.exposeInMainWorld("webkit", {
   messageHandlers: {
     duet: {

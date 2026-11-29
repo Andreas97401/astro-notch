@@ -1,5 +1,5 @@
 "use strict";
-const { app, BrowserWindow, screen, ipcMain, globalShortcut, clipboard, Tray, Menu, nativeImage, shell, net: netElectron } = require("electron");
+const { app, BrowserWindow, screen, ipcMain, globalShortcut, clipboard, Tray, Menu, nativeImage, shell, net: netElectron, powerMonitor } = require("electron");
 const crypto = require("node:crypto");
 const path = require("node:path");
 const fs = require("node:fs");
@@ -197,6 +197,12 @@ function devant() {
 if (process.platform === "win32") setInterval(() => {
   if (!cache) devant();
 }, 2e3);
+function repeindre() {
+  for (const w of [ile, effets]) if (w && !w.isDestroyed()) {
+    w.setBackgroundColor("#00000000");
+    w.webContents.invalidate();
+  }
+}
 function charger(w) {
   if (!w || w.isDestroyed()) return;
   if (w === ile) {
@@ -212,10 +218,10 @@ function recharger() {
 }
 function creerFenetres() {
   const d = screen.getPrimaryDisplay();
-  effets = fenetre(cadreEffets(d), false);
+  effets = process.platform === "win32" && process.env.ASTRO_EFFETS !== "1" ? null : fenetre(cadreEffets(d), false);
   ile = fenetre(cadreIle(d), true);
   ile.on("blur", () => js(ile, "window.basculer && window.basculer(false)"));
-  effets.once("ready-to-show", () => effets.showInactive());
+  effets?.once("ready-to-show", () => effets.showInactive());
   ile.once("ready-to-show", () => {
     ile.showInactive();
     ile.moveTop();
@@ -226,7 +232,8 @@ function replacer() {
   if (!ile || ile.isDestroyed()) return;
   const d = screen.getPrimaryDisplay();
   ile.setBounds(cadreIle(d));
-  effets.setBounds(cadreEffets(d));
+  effets?.setBounds(cadreEffets(d));
+  repeindre();
   devant();
 }
 let zones = [], souris = false, etaitDedans = false, derniere = null, dernierRegard = 0, glisse = false, glisseDepot = false, ouvert = false;
@@ -344,10 +351,11 @@ function cacher(on) {
   log(on ? "plein écran : barre cachée" : "plein écran fini : barre remise");
   if (on) {
     ile.hide();
-    effets.hide();
+    effets?.hide();
   } else {
-    effets.showInactive();
+    effets?.showInactive();
     ile.showInactive();
+    repeindre();
     devant();
   }
 }
@@ -376,7 +384,12 @@ const plusRecente = (a, b) => {
   for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
   return false;
 };
-let majEnCours = false;
+let majEnCours = false, dispo = null;
+const etatMaj = { statut: "idle", version: VERSION, disponible: null, erreur: null };
+const poserMaj = (o) => {
+  Object.assign(etatMaj, o);
+  js(ile, `window.majAstro && window.majAstro(${JSON.stringify(etatMaj)})`);
+};
 const bulle = (texte) => {
   try {
     tray?.displayBalloon({ title: "Astro", content: texte, iconType: "info" });
@@ -393,41 +406,47 @@ async function demandeEnAttente() {
     return false;
   }
 }
-async function verifierMaj(manuel = false) {
-  if (majEnCours) return;
-  const depot = PAQUET.depot;
-  if (process.platform !== "win32" || !depot || !app.isPackaged && !fs.existsSync(path.join(__dirname, "electron"))) {
-    if (manuel) bulle("Updates work in the installed Windows app only.");
-    return;
+const majPossible = () => process.platform === "win32" && !!PAQUET.depot && (app.isPackaged || fs.existsSync(path.join(__dirname, "electron")));
+async function chercherMaj() {
+  if (!majPossible()) {
+    poserMaj({ statut: "unavailable", erreur: null });
+    return null;
   }
-  majEnCours = true;
+  poserMaj({ statut: "checking", erreur: null });
   try {
-    const entetes = { "User-Agent": "Astro-updater", Accept: "application/vnd.github+json" };
-    const rel = await (await netElectron.fetch(`https://api.github.com/repos/${depot}/releases/latest`, { headers: entetes })).json();
+    const rel = await (await netElectron.fetch(`https://api.github.com/repos/${PAQUET.depot}/releases/latest`, { headers: { "User-Agent": "Astro-updater", Accept: "application/vnd.github+json" } })).json();
     const tag = String(rel.tag_name || "");
-    if (!tag || !plusRecente(tag, VERSION)) {
-      if (manuel) bulle(`Astro is up to date (v${VERSION}).`);
-      return;
-    }
-    if (await demandeEnAttente()) {
-      log("mise à jour", tag, "reportée : une demande attend");
-      setTimeout(() => verifierMaj(), 10 * 6e4);
-      return;
-    }
     const zip = (rel.assets || []).find((a) => a.name === "Astro-Windows.zip"), sha = (rel.assets || []).find((a) => a.name === "Astro-Windows.zip.sha256");
-    if (!zip || !sha) {
-      log("mise à jour", tag, ": assets absents");
-      return;
+    if (!tag || !plusRecente(tag, VERSION) || !zip || !sha) {
+      dispo = null;
+      poserMaj({ statut: "uptodate", disponible: null });
+      return null;
     }
-    const attendu = ((await (await netElectron.fetch(sha.browser_download_url)).text()).match(/[a-f0-9]{64}/i) || [])[0]?.toLowerCase();
-    if (manuel) bulle(`Downloading Astro ${tag}...`);
-    const donnees = Buffer.from(await (await netElectron.fetch(zip.browser_download_url)).arrayBuffer());
+    dispo = { tag, zip, sha };
+    poserMaj({ statut: "available", disponible: tag.replace(/^v/, "") });
+    return dispo;
+  } catch (e) {
+    log("mise à jour : réseau ou réponse illisible,", e.message);
+    poserMaj({ statut: "error", erreur: "Couldn't reach GitHub. Check your connection." });
+    return null;
+  }
+}
+async function installerMaj(d) {
+  if (await demandeEnAttente()) {
+    poserMaj({ statut: "error", erreur: "A request is waiting. Answer it, then try again." });
+    return false;
+  }
+  poserMaj({ statut: "downloading", erreur: null });
+  try {
+    const attendu = ((await (await netElectron.fetch(d.sha.browser_download_url)).text()).match(/[a-f0-9]{64}/i) || [])[0]?.toLowerCase();
+    const donnees = Buffer.from(await (await netElectron.fetch(d.zip.browser_download_url)).arrayBuffer());
     const vu = crypto.createHash("sha256").update(donnees).digest("hex");
     if (!attendu || vu !== attendu) {
-      log("mise à jour", tag, "REFUSÉE : empreinte", vu, "≠", attendu);
-      if (manuel) bulle("Update refused: the download does not match its checksum.");
-      return;
+      log("mise à jour", d.tag, "REFUSÉE : empreinte", vu, "≠", attendu);
+      poserMaj({ statut: "error", erreur: "The download didn't match its checksum, so nothing was installed." });
+      return false;
     }
+    poserMaj({ statut: "installing" });
     const dossier = fs.mkdtempSync(path.join(os.tmpdir(), "astro-maj-")), fz = path.join(dossier, "Astro-Windows.zip");
     fs.writeFileSync(fz, donnees);
     const ex = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", `Expand-Archive -LiteralPath '${fz.replace(/'/g, "''")}' -DestinationPath '${dossier.replace(/'/g, "''")}' -Force`], { windowsHide: true });
@@ -437,22 +456,66 @@ async function verifierMaj(manuel = false) {
     });
     const installeur = path.join(dossier, "Astro-Windows", "install.ps1");
     if (code !== 0 || !fs.existsSync(installeur)) {
-      log("mise à jour", tag, ": décompression échouée");
+      log("mise à jour", d.tag, ": décompression échouée");
+      poserMaj({ statut: "error", erreur: "Couldn't unpack the update. Nothing was changed." });
+      return false;
+    }
+    if (await demandeEnAttente()) {
+      poserMaj({ statut: "error", erreur: "A request is waiting. Answer it, then try again." });
+      return false;
+    }
+    log("mise à jour vers", d.tag, ": installeur lancé");
+    spawn("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", installeur, "-Update", "-Silent"], { detached: true, stdio: "ignore", windowsHide: true }).unref();
+    return true;
+  } catch (e) {
+    log("mise à jour : téléchargement échoué,", e.message);
+    poserMaj({ statut: "error", erreur: "The download failed. Check your connection." });
+    return false;
+  }
+}
+async function verifierMaj(manuel = false) {
+  if (majEnCours) return;
+  majEnCours = true;
+  try {
+    const d = await chercherMaj();
+    if (!d) {
+      if (manuel) bulle(etatMaj.statut === "uptodate" ? `Astro is up to date (v${VERSION}).` : etatMaj.statut === "unavailable" ? "Updates work in the installed Windows app only." : etatMaj.erreur);
       return;
     }
     if (await demandeEnAttente()) {
-      log("mise à jour", tag, "reportée : une demande attend");
+      log("mise à jour", d.tag, "reportée : une demande attend");
       setTimeout(() => verifierMaj(), 10 * 6e4);
       return;
     }
-    log("mise à jour vers", tag, ": installeur lancé");
-    spawn("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", installeur, "-Update", "-Silent"], { detached: true, stdio: "ignore", windowsHide: true }).unref();
-  } catch (e) {
-    log("mise à jour : réseau ou réponse illisible,", e.message);
+    if (manuel) bulle(`Downloading Astro ${d.tag}...`);
+    if (!await installerMaj(d) && manuel) bulle(etatMaj.erreur);
   } finally {
     majEnCours = false;
   }
 }
+ipcMain.handle("maj:etat", () => etatMaj);
+ipcMain.handle("maj:verifier", async () => {
+  if (!majEnCours) {
+    majEnCours = true;
+    try {
+      await chercherMaj();
+    } finally {
+      majEnCours = false;
+    }
+  }
+  return etatMaj;
+});
+ipcMain.handle("maj:installer", async () => {
+  if (majEnCours) return etatMaj;
+  majEnCours = true;
+  try {
+    const d = dispo || await chercherMaj();
+    if (d) await installerMaj(d);
+  } finally {
+    majEnCours = false;
+  }
+  return etatMaj;
+});
 function creerTray() {
   try {
     tray = new Tray(nativeImage.createFromPath(path.join(__dirname, "icone-barre.png")));
@@ -509,6 +572,10 @@ app.whenReady().then(async () => {
   if (!globalShortcut.register("Control+Alt+D", () => js(ile, "window.basculer && window.basculer()"))) log("Ctrl+Alt+D déjà pris par une autre app");
   for (const ev of ["display-added", "display-removed", "display-metrics-changed"]) screen.on(ev, () => setTimeout(replacer, 300));
   surveillerPleinEcran();
+  for (const ev of ["resume", "unlock-screen"]) powerMonitor.on(ev, () => setTimeout(() => {
+    repeindre();
+    replacer();
+  }, 1500));
   const maj = process.argv.find((a) => a.startsWith("--updated"));
   if (maj) setTimeout(() => bulle(`Astro updated to v${VERSION}`), 3e3);
   if (!DEMO) {
