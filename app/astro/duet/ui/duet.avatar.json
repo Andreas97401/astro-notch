@@ -1,0 +1,17 @@
+{
+  "name": "Duet",
+  "body": {
+    "primary": { "type": "cube", "width": 190, "height": 176, "depth": 150, "roundness": 0.8 },
+    "nodes": [
+      { "surface": { "type": "cube", "width": 10, "height": 46, "depth": 10, "roundness": 1 }, "position": [0, -108, 0], "rotation": [0, 0, 0], "color": "#5a4bd6" },
+      { "surface": { "type": "sphere", "width": 30, "height": 30, "depth": 30, "roundness": 1 }, "position": [0, -136, 0], "rotation": [0, 0, 0], "color": "#c25cf2" }
+    ]
+  },
+  "colors": { "body": "#7b6cf6", "eyes": "#1b1340" },
+  "style": { "outline": { "enabled": true, "color": "#4b3cc4", "width": 2, "opacity": 0.6 } },
+  "face": {
+    "eyes": { "width": 0.9, "height": 0.85, "gap": 1.05, "shiftY": -0.05 },
+    "mouth": { "enabled": true, "shape": "curve", "curve": 40, "width": 22, "height": 4, "x": 0, "y": 24, "angle": 0 },
+    "perspective": 1
+  }
+}

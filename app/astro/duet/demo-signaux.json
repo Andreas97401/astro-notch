@@ -1,0 +1,28 @@
+{
+ "signaux": [
+  {
+   "id": "d01",
+   "source": "inbox",
+   "quand": "2026-11-26T08:40:00Z",
+   "titre": "Sam: can we move the review to Friday?",
+   "detail": "Sam asks to move the weekly review to Friday 10:00.",
+   "nature": "repondre"
+  },
+  {
+   "id": "d02",
+   "source": "calendar",
+   "quand": "2026-11-27T10:00:00Z",
+   "titre": "Team sync",
+   "detail": "Tomorrow 10:00, 30 min.",
+   "nature": "evenement"
+  },
+  {
+   "id": "d03",
+   "source": "inbox",
+   "quand": "2026-11-26T07:02:00Z",
+   "titre": "Weekly newsletter",
+   "detail": "A newsletter.",
+   "nature": "info"
+  }
+ ]
+}

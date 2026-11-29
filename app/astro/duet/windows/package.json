@@ -1,0 +1,11 @@
+{
+  "name": "astro-windows",
+  "productName": "Astro",
+  "version": "0.2.0",
+  "private": true,
+  "main": "main.js",
+  "depot": "Andreas97401/astro-notch",
+  "dependencies": {
+    "electron": "35.7.5"
+  }
+}
