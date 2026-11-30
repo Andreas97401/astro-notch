@@ -52,6 +52,10 @@ Its name and a one-line summary show in the notch for five seconds. Click to ope
 
 <p align="center"><img src="docs/done.png" alt="A finished chat with its summary" width="680"></p>
 
+### Music and videos
+
+What you last played, with its cover. Pause, skip 15 seconds or jump anywhere. Several things playing? Pick which one Astro controls.
+
 ## Install
 
 Astro is built on your Mac, from this code.

@@ -6073,129 +6073,184 @@ body:is(.peek, .ouvert, .banniere, .intro, .tuto):not(.alerte) #contourIle {
   filter: drop-shadow(0 0 3px rgba(120, 155, 255, .7)) drop-shadow(0 0 7px rgba(100, 140, 255, .25)) !important;
 }
 .ban-cartes.v3 {
-  grid-template-columns: .95fr 1.7fr 1.15fr !important;
+  grid-template-columns: .95fr 1.75fr 1.1fr !important;
 }
 .bc-mus {
   cursor: default;
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 14px 16px 13px !important;
-  text-align: left;
   align-items: stretch;
+  gap: 14px;
+  padding: 14px 16px 18px 14px !important;
+  text-align: left;
 }
-.mu-haut {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-.mu-pochette {
-  width: 50px;
-  height: 50px;
-  flex: none;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
+.ban-cartes.v3 .bc-mus.teinte {
   background:
     linear-gradient(
-      135deg,
-      rgba(191, 90, 242, .35),
-      rgba(10, 132, 255, .3)) center / cover no-repeat;
+      105deg,
+      rgba(var(--mu), .5),
+      rgba(var(--mu), .16) 62%,
+      rgba(var(--mu), .08)),
+    #191b21 !important;
+}
+.mu-pochette {
+  width: 96px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: #262f40 center / cover no-repeat;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
-  transition: transform .4s cubic-bezier(.3, 1.4, .5, 1);
+  cursor: pointer;
+  transition: transform .3s cubic-bezier(.3, 1.2, .4, 1), box-shadow .3s;
+}
+.mu-pochette.large {
+  width: 132px;
+}
+.bc-mus.joue .mu-pochette.pleine {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), 0 10px 22px -10px rgba(0, 0, 0, .8);
+}
+.bc-mus:not(.vide) .mu-pochette:hover {
+  transform: scale(1.03);
+}
+.bc-mus.vide .mu-pochette {
+  cursor: default;
 }
 .mu-pochette.pleine svg {
   display: none;
 }
-.bc-mus.joue .mu-pochette {
-  transform: scale(1.04);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), 0 8px 22px -8px rgba(191, 90, 242, .55);
-}
 .mu-pochette svg {
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   fill: none;
-  stroke: rgba(255, 255, 255, .85);
-  stroke-width: 1.8;
+  stroke: rgba(255, 255, 255, .7);
+  stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.mu-txt {
+.mu-droite {
+  flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
 }
-.mu-txt small {
-  font: 500 11px Poppins, system-ui;
-  color: var(--sub, rgba(235,235,245,.55));
+.mu-src {
+  align-self: flex-start;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  padding: 0;
+  margin: -1px 0 2px;
+  font: 500 11.5px Poppins, system-ui;
+  color: rgba(255, 255, 255, .68);
+  cursor: pointer;
 }
-.mu-txt b {
-  font: 600 14px Poppins, system-ui;
+.mu-src:hover {
+  color: #fff;
+}
+.mu-src em {
+  font-style: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mu-src .chev {
+  width: 11px;
+  height: 11px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bc-mus .mu-eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  width: 12px;
+  height: 11px;
+  flex: none;
+  margin: 0;
+  color: inherit;
+}
+.bc-mus :is(button, .mu-barre)[hidden] {
+  display: none;
+}
+.mu-eq i {
+  flex: 1;
+  height: 100%;
+  border-radius: 1px;
+  background: currentColor;
+  transform-origin: bottom;
+  transform: scaleY(.3);
+}
+.bc-mus.joue .mu-src .mu-eq i,
+.mu-l.joue .mu-eq i {
+  animation: muEq .9s ease-in-out infinite alternate;
+}
+.mu-eq i:nth-child(2) {
+  animation-delay: -.45s !important;
+}
+.mu-eq i:nth-child(3) {
+  animation-delay: -.7s !important;
+}
+@keyframes muEq {
+  to {
+    transform: scaleY(1);
+  }
+}
+body:not(.ouvert) .mu-eq i {
+  animation: none !important;
+}
+.bc-mus .mu-droite b {
+  display: block;
+  margin: 0;
+  font: 600 14.5px/1.35 Poppins, system-ui;
   color: #fff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.mu-txt span {
+.bc-mus .mu-droite > span {
+  margin: 0;
   font-size: 12px;
-  color: rgba(235, 235, 245, .6);
+  line-height: 1.35;
+  color: rgba(255, 255, 255, .66);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-height: 16px;
 }
-.bc-mus.vide .mu-txt b {
-  color: rgba(235, 235, 245, .75);
+.bc-mus.vide .mu-droite b {
   font-weight: 500;
-}
-.mu-bas {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.mu-barre {
-  flex: 1;
-  height: 4px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, .1);
-  overflow: hidden;
-}
-.mu-barre i {
-  display: block;
-  height: 100%;
-  width: 0;
-  border-radius: 4px;
-  background:
-    linear-gradient(
-      90deg,
-      #BF5AF2,
-      #64D2FF);
-  transition: width 2.5s linear;
-}
-.bc-mus.vide .mu-barre {
-  opacity: .4;
+  color: rgba(255, 255, 255, .85);
 }
 .mu-ctl {
   display: flex;
   align-items: center;
-  gap: 4px;
-  flex: none;
+  gap: 6px;
+  margin: auto 0 0 -5px;
 }
 .mu-ctl button {
   width: 28px;
   height: 28px;
   border: 0;
+  padding: 0;
   border-radius: 50%;
   display: grid;
   place-items: center;
   background: transparent;
-  color: rgba(255, 255, 255, .85);
+  color: rgba(255, 255, 255, .88);
   cursor: pointer;
   transition: background .2s, transform .15s;
 }
 .mu-ctl button:hover {
-  background: rgba(255, 255, 255, .1);
+  background: rgba(255, 255, 255, .14);
 }
 .mu-ctl button:active {
   transform: scale(.9);
@@ -6206,6 +6261,10 @@ body:is(.peek, .ouvert, .banniere, .intro, .tuto):not(.alerte) #contourIle {
   background: #fff;
   color: #000;
 }
+.mu-ctl button.mu-play:hover {
+  background: #fff;
+  transform: scale(1.06);
+}
 .mu-ctl svg {
   width: 15px;
   height: 15px;
@@ -6214,6 +6273,17 @@ body:is(.peek, .ouvert, .banniere, .intro, .tuto):not(.alerte) #contourIle {
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.mu-ctl .saut svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke-width: 1.7;
+}
+.mu-ctl .saut text {
+  font: 700 7.5px Poppins, system-ui;
+  fill: currentColor;
+  stroke: none;
 }
 .mu-ctl .mu-i-pause {
   fill: none;
@@ -6226,9 +6296,151 @@ body:is(.peek, .ouvert, .banniere, .intro, .tuto):not(.alerte) #contourIle {
 .bc-mus.joue .mu-i-play {
   display: none;
 }
-.bc-mus.vide .mu-ctl button {
-  opacity: .35;
+.bc-mus .mu-temps {
+  margin: 0 0 0 auto;
+  overflow: visible;
+  font: 500 11px Poppins, system-ui;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, .62);
+  white-space: nowrap;
+}
+.mu-barre {
+  position: absolute;
+  left: 14px;
+  right: 16px;
+  bottom: 3px;
+  height: 13px;
+  padding: 5px 0;
+  cursor: pointer;
+  transition: padding .15s;
+}
+.mu-barre::before {
+  content: "";
+  position: absolute;
+  inset: 5px 0;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, .16);
+}
+.mu-barre:hover {
+  padding: 4px 0;
+}
+.mu-barre:hover::before {
+  inset: 4px 0;
+}
+.mu-barre.fixe {
   pointer-events: none;
+}
+.mu-barre i {
+  position: relative;
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 3px;
+  background: #fff;
+}
+.mu-barre[hidden],
+.bc-mus.vide :is(.mu-ctl, .mu-barre) {
+  display: none;
+}
+.mu-trouver {
+  align-self: flex-start;
+  margin-top: auto;
+  border: 0;
+  border-radius: 99px;
+  padding: 6px 12px;
+  font: 500 11.5px Poppins, system-ui;
+  color: #fff;
+  background: rgba(255, 255, 255, .12);
+  cursor: pointer;
+}
+.mu-trouver:hover {
+  background: rgba(255, 255, 255, .2);
+}
+.bc-mus:not(.vide) .mu-trouver {
+  display: none;
+}
+.mu-liste {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #1b1e25;
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  animation: vue .22s ease-out;
+}
+.mu-liste[hidden] {
+  display: none;
+}
+.mu-l {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 32px;
+  border: 0;
+  border-radius: 12px;
+  padding: 4px 9px;
+  background: none;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  font: 500 12.5px Poppins, system-ui;
+}
+.mu-l:hover {
+  background: rgba(255, 255, 255, .08);
+}
+.mu-l.actuelle {
+  background: rgba(91, 155, 248, .18);
+}
+.bc-mus .mu-l .t {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 12.5px;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mu-l small {
+  flex: none;
+  font: 500 11px Poppins, system-ui;
+  color: rgba(255, 255, 255, .55);
+}
+.bc-mus .mu-l .mu-eq {
+  color: var(--accent);
+}
+.mu-l:not(.joue) .mu-eq {
+  opacity: .4;
+}
+.mu-l svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  fill: none;
+  stroke: rgba(255, 255, 255, .6);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mu-note {
+  padding: 5px 9px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, .6);
+}
+.mu-tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 2px 9px;
+  font: 500 11px Poppins, system-ui;
+  color: rgba(255, 255, 255, .6);
 }
 #depot {
   gap: 10px;
@@ -6695,20 +6907,6 @@ body.ouvert.depot-msg #depot[data-etat=shelf] {
       #2c3340,
       #1c212a) !important;
   transform: translateY(-1px);
-}
-.mu-txt small,
-.mu-txt span {
-  color: #b1b7c3;
-}
-.mu-pochette {
-  background-color: #262f40;
-  background-image: none;
-}
-.bc-mus.joue .mu-pochette {
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
-}
-.mu-barre i {
-  background: var(--accent);
 }
 .tete-col {
   padding-bottom: 12px;
@@ -8419,26 +8617,38 @@ body:not(.ouvert):not(.peek):not(.banniere) #avMini:is([data-etat=working], [dat
 body:not(.ouvert):not(.peek):not(.banniere) #avMini .poussiere-m i {
   animation-play-state: running !important;
 }
-:is(#av, #avMini, #avBan)[data-etat=working] .astro .corps {
+:is(#av, #avMini, #avBan)[data-etat=working] .astro .corps,
+:is(#av, #avMini, #avBan)[data-etat=sleeping] .astro .corps {
+  animation: none;
+}
+:is(#av, #avMini, #avBan):is([data-etat=working], [data-etat=sleeping]) > .astro {
+  transform-origin: 50% 85%;
+}
+:is(#av, #avMini, #avBan)[data-etat=working] > .astro {
   animation: astroTravaille 1.6s ease-in-out infinite;
 }
 @keyframes astroTravaille {
   0%, 100% {
-    transform: translateY(0) rotate(0);
+    translate: 0 0;
+    rotate: 0deg;
   }
   25% {
-    transform: translateY(-4%) rotate(-4deg);
+    translate: 0 -4%;
+    rotate: -4deg;
   }
   75% {
-    transform: translateY(-4%) rotate(4deg);
+    translate: 0 -4%;
+    rotate: 4deg;
   }
 }
-:is(#av, #avMini, #avBan)[data-etat=sleeping] .astro .corps {
+:is(#av, #avMini, #avBan)[data-etat=sleeping] > .astro {
   animation: astroDort 4.5s ease-in-out infinite;
 }
 @keyframes astroDort {
   50% {
-    transform: translateY(3%) scale(1.03, .97) rotate(3deg);
+    translate: 0 3%;
+    scale: 1.03 .97;
+    rotate: 3deg;
   }
 }
 .astro,
@@ -8643,7 +8853,7 @@ body.edition-tache .fiche.edition {
       <button class="ban-plus" data-ouvrir="reglages" id="ongReglages" title="Settings" aria-label="Settings"><i></i><i></i><i></i></button>
       <div class="ban-cartes v3">
         <div class="bc bc-agents" data-ouvrir="board"><div class="pile-masc" id="pileMasc"></div><div class="bc-masc mascotte" id="avBan"><svg viewBox="0 0 100 100" class="astro"><g class="corps"><path class="peau" d="M47 8 Q49 9 55 30 C70 32 82 43 85 57 L97 74 Q96 76 80 73 C72 88 58 94 44 93 C25 92 12 79 12 61 C12 48 20 38 30 30 Z"/><g class="yeux"><rect class="oeil" x="35" y="47" width="9" height="19" rx="4.5" transform="rotate(24 39.5 56.5)"/><rect class="oeil" x="52" y="51" width="9" height="19" rx="4.5" transform="rotate(24 56.5 60.5)"/></g><path class="content" d="M34 58 q6 -7 12 0 M51 62 q6 -7 12 0"/></g><g class="zz"><text x="78" y="22">z</text><text x="88" y="12">z</text></g><g class="etincelles"><circle cx="18" cy="20" r="3"/><circle cx="88" cy="40" r="2.4"/><circle cx="14" cy="80" r="2"/></g><g class="outils"><circle class="o1" cx="92" cy="30" r="4"/><circle class="o2" cx="92" cy="30" r="3"/><circle class="o3" cx="92" cy="30" r="2.4"/></g><g class="attente-p"><circle cx="70" cy="14" r="3"/><circle cx="80" cy="14" r="3"/><circle cx="90" cy="14" r="3"/></g><text class="exclam" x="84" y="20">!</text></svg></div><b id="bcAgents">All quiet</b></div>
-        <div class="bc bc-mus vide" id="bcMus"><div class="mu-haut"><div class="mu-pochette" id="muP"><svg viewBox="0 0 24 24"><path d="M9 17.5V6.5l10-2v11"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg></div><div class="mu-txt"><small id="muApp">Now playing</small><b id="muT">Nothing playing</b><span id="muA">Play something in Spotify or Music</span></div></div><div class="mu-bas"><div class="mu-barre"><i id="muB"></i></div><div class="mu-ctl"><button data-mu="precedent" title="Previous"><svg viewBox="0 0 24 24"><path d="M7 6v12M18 6.5v11L9.5 12z"/></svg></button><button data-mu="lecture" class="mu-play" id="muPlay" title="Play or pause"><svg viewBox="0 0 24 24" class="mu-i-play"><path d="M8 5.5v13l10.5-6.5z"/></svg><svg viewBox="0 0 24 24" class="mu-i-pause"><path d="M8.5 6v12M15.5 6v12"/></svg></button><button data-mu="suivant" title="Next"><svg viewBox="0 0 24 24"><path d="M17 6v12M6 6.5v11l8.5-5.5z"/></svg></button></div></div></div>
+        <div class="bc bc-mus vide" id="bcMus"><button class="mu-pochette" id="muP" data-mu="ouvrir" title="Open"><svg viewBox="0 0 24 24"><path d="M9 17.5V6.5l10-2v11"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg></button><div class="mu-droite"><button class="mu-src" id="muSrc" data-mu="sources" title="Choose what Astro controls"><span class="mu-eq"><i></i><i></i><i></i></span><em id="muApp">Now playing</em><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><b id="muT">Nothing playing</b><span id="muA">Spotify, YouTube or a podcast</span><div class="mu-ctl"><button data-mu="precedent" id="muPrec" title="Previous"><svg viewBox="0 0 24 24"><path d="M7 6v12M18 6.5v11L9.5 12z"/></svg></button><button data-mu="moins" id="muMoins" class="saut" title="Back 15 seconds" hidden><svg viewBox="0 0 24 24"><path d="M12 4.5a8 8 0 1 1-7.4 5M12 4.5 9 2M12 4.5 9 7"/><text x="12" y="15.2" text-anchor="middle">15</text></svg></button><button data-mu="lecture" class="mu-play" id="muPlay" title="Play or pause"><svg viewBox="0 0 24 24" class="mu-i-play"><path d="M8 5.5v13l10.5-6.5z"/></svg><svg viewBox="0 0 24 24" class="mu-i-pause"><path d="M8.5 6v12M15.5 6v12"/></svg></button><button data-mu="plus" id="muPlus" class="saut" title="Forward 15 seconds" hidden><svg viewBox="0 0 24 24"><path d="M12 4.5a8 8 0 1 0 7.4 5M12 4.5 15 2M12 4.5 15 7"/><text x="12" y="15.2" text-anchor="middle">15</text></svg></button><button data-mu="suivant" id="muSuiv" title="Next"><svg viewBox="0 0 24 24"><path d="M17 6v12M6 6.5v11l8.5-5.5z"/></svg></button><span class="mu-temps" id="muTps"></span></div><button class="mu-trouver" data-mu="sources">Find open videos</button></div><div class="mu-barre" id="muBarre" data-mu="position" hidden><i id="muB"></i></div><div class="mu-liste" id="muListe" hidden></div></div>
         <div class="bc bc-usage" id="bcUsage"><div class="u-haut"><div class="u-anneau"><svg viewBox="0 0 48 48"><circle class="u-fond" cx="24" cy="24" r="20"/><circle class="u-val" id="usC" cx="24" cy="24" r="20"/></svg><em id="usCt">--</em></div><div class="u-txt"><small>5-hour limit</small><b id="usCl">Reading</b><span id="usCs">your Claude limits</span></div></div><div class="u-bas"><div class="u-lig"><small>Weekly</small><small id="usWt">--</small></div><div class="u-barre"><i id="usW"></i></div></div></div>
       </div>
     </div>
@@ -9652,12 +9862,14 @@ document.addEventListener("click", async (e) => {
   } else son("clic");
   if (action === "retirer") lire(true);
 }, true);
-let musique = null, muLu = 0;
+let musique = null, muLu = 0, muOnglets = null, muSites = {}, muGele = 0;
 async function lireMusique() {
-  if (!ouvert || !banniere || document.hidden || Date.now() - muLu < 2400) return;
+  if (!ouvert || !banniere || document.hidden || Date.now() - muLu < 2400 || Date.now() < muGele) return;
   muLu = Date.now();
   try {
-    musique = await (await fetch("/api/musique", { cache: "no-store" })).json();
+    const j = await (await fetch("/api/musique", { cache: "no-store" })).json();
+    if (Date.now() < muGele) return;
+    musique = j;
     musique.recu = Date.now();
   } catch {
     musique = null;
@@ -9665,48 +9877,175 @@ async function lireMusique() {
   rendreMusique();
 }
 setInterval(lireMusique, 2500);
+setInterval(() => {
+  if (ouvert && banniere && !document.hidden && musique?.lecture) avancerMusique();
+}, 1e3);
 const ecrire = (id, t) => {
   const el = $(id);
   if (el && el.textContent !== t) el.textContent = t;
 };
+const minSec = (s) => {
+  s = Math.max(0, Math.floor(s));
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, r = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${r}` : `${m}:${r}`;
+};
+const posMusique = () => musique ? Math.min(musique.duree || Infinity, (musique.position || 0) + (musique.lecture ? (Date.now() - musique.recu) / 1e3 : 0)) : 0;
+function avancerMusique() {
+  const m = musique?.titre ? musique : null, d = m?.duree;
+  $("muBarre").hidden = !d;
+  $("muBarre").classList.toggle("fixe", !m?.peutAller);
+  ecrire("muTps", d ? `${minSec(posMusique())} / ${minSec(d)}` : m?.lecture ? "Live" : "");
+  const w = d ? (posMusique() / d * 100).toFixed(2) + "%" : "0%";
+  if ($("muB").style.width !== w) $("muB").style.width = w;
+}
+function teinterMusique(src) {
+  const c = $("bcMus"), p = $("muP");
+  if (!src) {
+    c.classList.remove("teinte");
+    p.classList.remove("large");
+    return;
+  }
+  const im = new Image();
+  im.onload = () => {
+    if (musique?.pochette !== src) return;
+    p.classList.toggle("large", im.width / im.height > 1.35);
+    const cv2 = document.createElement("canvas");
+    cv2.width = cv2.height = 24;
+    const x = cv2.getContext("2d", { willReadFrequently: true });
+    x.drawImage(im, 0, 0, 24, 24);
+    let r = 0, g = 0, b = 0, n = 0;
+    const px = x.getImageData(0, 0, 24, 24).data;
+    for (let i = 0; i < px.length; i += 4) {
+      const mx = Math.max(px[i], px[i + 1], px[i + 2]), mn = Math.min(px[i], px[i + 1], px[i + 2]), k = (mx - mn) / 255 * (mx > 30 ? 1 : 0.1) + 0.02;
+      r += px[i] * k;
+      g += px[i + 1] * k;
+      b += px[i + 2] * k;
+      n += k;
+    }
+    c.style.setProperty("--mu", [r, g, b].map((v) => Math.round(Math.min(205, v / n))).join(","));
+    c.classList.add("teinte");
+  };
+  im.src = src;
+}
 function rendreMusique() {
   const c = $("bcMus");
   if (!c) return;
-  const m = musique && musique.titre ? musique : null;
+  const m = musique && musique.titre ? musique : null, n = (m?.sources || []).length;
   c.classList.toggle("vide", !m);
   c.classList.toggle("joue", !!m?.lecture);
-  ecrire("muApp", m ? m.nom || (m.app === "Music" ? "Apple Music" : m.app) : "Now playing");
+  const nom = m ? m.nom || (m.app === "Music" ? "Apple Music" : m.app) : "Now playing", site = m && muSites[m.titre];
+  ecrire("muApp", site ? `${site} in ${nom}` : n > 1 ? `${nom}, ${n} sources` : nom);
   ecrire("muT", m ? m.titre : musique?.refus ? "Allow Astro to see your music" : "Nothing playing");
-  ecrire("muA", m ? m.artiste : musique?.refus ? "System Settings > Privacy > Automation" : "Play something in Spotify or Music");
-  const p = $("muP"), fond = m?.pochette ? `url("${m.pochette}")` : "";
-  if (p.style.backgroundImage !== fond) {
-    p.style.backgroundImage = fond;
-    p.classList.toggle("pleine", !!fond);
+  ecrire("muA", m ? m.artiste : musique?.refus ? "System Settings, Privacy, Automation" : "Spotify, YouTube or a podcast");
+  const p = $("muP"), src = m?.pochette || "";
+  if (p.dataset.src !== src) {
+    p.dataset.src = src;
+    p.style.backgroundImage = src ? `url("${src}")` : "";
+    p.classList.toggle("pleine", !!src);
+    teinterMusique(src);
   }
-  const pc = m && m.duree ? Math.min(100, ((m.position || 0) + (m.lecture ? (Date.now() - m.recu) / 1e3 : 0)) / m.duree * 100) : 0;
-  const w = pc.toFixed(1) + "%";
-  if ($("muB").style.width !== w) $("muB").style.width = w;
+  const saut = !!m && m.peutAller && !m.peutSuivant && !!m.duree;
+  $("muMoins").hidden = $("muPlus").hidden = !saut;
+  $("muPrec").hidden = $("muSuiv").hidden = saut || !!m?.horsMain || !!m && m.app === "systeme" && !m.peutSuivant && !m.peutPrecedent;
+  avancerMusique();
+  if (!$("muListe").hidden) listeMusique();
+}
+function listeMusique() {
+  const m = musique, sources = m?.sources || [], o = muOnglets?.onglets || [];
+  const dedans = (t) => sources.some((s) => s.titre && (t.titre.includes(s.titre) || s.titre.includes(t.titre)));
+  const eq = '<span class="mu-eq"><i></i><i></i><i></i></span>';
+  const h = `<div class="mu-tete">Play from<button class="mini" data-mu="sources" title="Close">${ico.x}</button></div>` + sources.map((s) => `<button class="mu-l ${s.actuelle ? "actuelle" : ""} ${s.lecture ? "joue" : ""}" data-mu="choisir" data-pid="${s.pid}">${eq}<span class="t">${esc(s.titre)}</span><small>${esc(muSites[s.titre] || s.nom)}</small></button>`).join("") + o.map((t, i) => dedans(t) ? "" : `<button class="mu-l" data-mu="onglet" data-i="${i}" title="Opens this tab. Press play there and Astro follows it.">${eq}<span class="t">${esc(t.titre)}</span><small>${esc(t.site)}</small><svg viewBox="0 0 24 24"><path d="M8 16 16 8M9.5 8H16v6.5"/></svg></button>`).join("") + (!muOnglets ? '<p class="mu-note">Looking for open videos…</p>' : muOnglets.refus ? '<p class="mu-note">To list your tabs, allow Astro in System Settings, Privacy &amp; Security, Automation.</p>' : !sources.length && !o.length ? '<p class="mu-note">No video or music is open.</p>' : "");
+  const l = $("muListe");
+  if (l.dataset.h !== h) {
+    const y = l.scrollTop;
+    l.innerHTML = h;
+    l.dataset.h = h;
+    l.scrollTop = y;
+  }
+}
+async function chercherOnglets() {
+  try {
+    muOnglets = await (await fetch("/api/musique/onglets", { cache: "no-store" })).json();
+  } catch {
+    muOnglets = { onglets: [] };
+  }
+  for (const t of muOnglets.onglets || []) for (const s of musique?.sources || []) if (s.navigateur && (t.titre.includes(s.titre) || s.titre.includes(t.titre))) muSites[s.titre] = t.site;
+  rendreMusique();
+}
+async function commanderMusique(corps) {
+  muGele = Date.now() + 1200;
+  const [code, j] = await poster("/api/musique", corps);
+  muGele = 0;
+  if (code === 200 && j) {
+    musique = { ...j, recu: Date.now() };
+    muLu = Date.now();
+  } else if (j?.erreur) toast(j.erreur);
+  rendreMusique();
 }
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-mu]");
   if (!b) return;
   e.stopPropagation();
-  if (!musique?.app) {
-    son("refuse");
+  const q2 = b.dataset.mu, l = $("muListe");
+  if (q2 === "sources") {
+    l.hidden = !l.hidden;
+    son("clic");
+    if (!l.hidden) {
+      muOnglets = null;
+      listeMusique();
+      chercherOnglets();
+    }
+    return;
+  }
+  if (q2 === "choisir") {
+    l.hidden = true;
+    son("clic");
+    await commanderMusique({ action: "choisir", pid: +b.dataset.pid, url: b.querySelector(".t").textContent });
+    return;
+  }
+  if (q2 === "onglet") {
+    const t = muOnglets?.onglets[+b.dataset.i];
+    l.hidden = true;
+    if (t) {
+      son("clic");
+      await commanderMusique({ action: "onglet", bundle: t.bundle, url: t.url });
+      window.basculer(false);
+    }
+    return;
+  }
+  const m = musique;
+  if (!m?.app) {
+    if (q2 !== "ouvrir") son("refuse");
     return;
   }
   son("clic");
   haptique();
-  if (b.dataset.mu === "lecture") {
-    musique.lecture = !musique.lecture;
+  const base = { app: m.app, pid: m.pid };
+  if (q2 === "ouvrir" || q2 === "lecture" && m.horsMain) {
+    if (m.app === "systeme") {
+      await commanderMusique({ ...base, action: "ouvrir", bundle: m.bundle, url: m.titre });
+      window.basculer(false);
+    }
+    return;
+  }
+  if (q2 === "lecture") {
+    const joue = m.lecture;
+    m.position = posMusique();
+    m.recu = Date.now();
+    m.lecture = !joue;
     rendreMusique();
+    return commanderMusique({ ...base, action: "lecture", joue });
   }
-  const [code, j] = await poster("/api/musique", { app: musique.app, action: b.dataset.mu });
-  if (code === 200 && j) {
-    musique = { ...j, recu: Date.now() };
-    muLu = Date.now();
+  if (["position", "moins", "plus"].includes(q2)) {
+    if (!m.duree || !m.peutAller) return;
+    const r = $("muBarre").getBoundingClientRect();
+    const v = Math.max(0, Math.min(m.duree - 1, q2 === "position" ? (e.clientX - r.left) / r.width * m.duree : posMusique() + (q2 === "plus" ? 15 : -15)));
+    m.position = v;
+    m.recu = Date.now();
+    avancerMusique();
+    return commanderMusique({ ...base, action: "position", valeur: v });
   }
-  rendreMusique();
+  commanderMusique({ ...base, action: q2 });
 }, true);
 window.basculer = (force, clavier = true) => {
   if (introEnCours && force !== false) return;

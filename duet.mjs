@@ -15,7 +15,7 @@ const lienPropre = () => null, idPost = () => null, lirePost = async () => {
   throw new Error("not available");
 }, enregistrerPost = lirePost;
 import { ajouter as ajouterShelf, retirer as retirerShelf, pourPage, faireApercu, fichierApercu, nettoyer as nettoyerShelf } from "./shelf.mjs";
-import { lire as lireMusique, piloter as piloterMusique } from "./musique.mjs";
+import { lire as lireMusique, piloter as piloterMusique, onglets as ongletsMusique } from "./musique.mjs";
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const RACINE = process.env.DUET_TRAVAIL || path.resolve(ICI, "../..");
 const DEMO = process.argv.includes("--demo");
@@ -955,8 +955,9 @@ echo "Sign in to Claude, then come back to Astro and press Run."
       if (req.method === "GET" && req.url === "/api/musique") return json(200, await lireMusique() || {});
       if (req.method === "POST" && req.url === "/api/musique") {
         const b = await corpsJson(req);
-        return json(200, await piloterMusique(b.app, b.action) || {});
+        return json(200, await piloterMusique(b) || {});
       }
+      if (req.method === "GET" && req.url === "/api/musique/onglets") return json(200, await ongletsMusique());
       if (req.method === "POST" && req.url === "/api/lien") {
         if (DEMO) return json(403, { erreur: "Links are off in demo mode" });
         const b = await corpsJson(req);
