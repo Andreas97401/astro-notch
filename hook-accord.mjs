@@ -16,6 +16,35 @@ export function empreinte(outil, entree) {
     return null;
   }
 }
+export function champsDe(entree) {
+  try {
+    return Object.entries(entree || {}).slice(0, 30).map(([k, v]) => crypto.createHash("sha256").update(JSON.stringify([k, v])).digest("hex").slice(0, 12));
+  } catch {
+    return [];
+  }
+}
+export function resoudre(demandes, b, quand = (/* @__PURE__ */ new Date()).toISOString()) {
+  const outil = (o) => String(o || "").replace(/^mcp__[^_]+__/, ""), l = (demandes || []).filter((d) => d.origine === "chat" && d.session === b.session).sort((x, y) => String(x.cree).localeCompare(String(y.cree)));
+  const clore = (d) => {
+    d.statut = "ailleurs";
+    d.repondu = quand;
+    d.cause = b.empreinte ? "outil fini" : "fin de tour";
+    return 1;
+  }, attend = (d) => d.statut === "attente", faite = (d) => ["allow", "reponse", "deny"].includes(d.statut) && !d.clos;
+  if (!b.empreinte) return l.filter((d) => attend(d) && (b.agent ? d.agent === b.agent : !d.agent)).map(clore).length;
+  const pareil = (d) => d.empreinte && d.empreinte === b.empreinte;
+  const complete = (d) => outil(d.outil) === outil(b.outil) && d.champs?.length && Array.isArray(b.champs) && d.champs.every((c) => b.champs.includes(c));
+  for (const cas of [pareil, complete]) {
+    const f = l.find((d) => faite(d) && cas(d));
+    if (f) {
+      f.clos = true;
+      return 0;
+    }
+    const a = l.find((d) => attend(d) && cas(d));
+    if (a) return clore(a);
+  }
+  return 0;
+}
 function titreChat() {
   const hote = process.env.CLAUDE_CODE_HOST_SESSION_ID || "";
   if (!/^local_[\w-]+$/.test(hote)) return "";
@@ -65,7 +94,7 @@ export function decision(d, entree) {
 }
 export const aplatir = (t) => String(t || "").replace(/\\01[0-5]/g, "").replace(/[\s'"\\]+/g, "");
 export function commandePartie(ps, commande, parents, connus = /* @__PURE__ */ new Set()) {
-  const voulu = aplatir(String(commande || "").replace(/[^\x20-\x7e\s]/g, "")).slice(0, 160);
+  const voulu = aplatir(String(commande || "").replace(/[^\x20-\x7e\s]/g, ""));
   if (voulu.length < 2) return false;
   return ps.split("\n").some((l) => {
     const m = l.match(/^\s*(\d+)\s+(\d+)\s+(.*)$/);
@@ -88,7 +117,7 @@ async function principal() {
     const hote = /^local_[\w-]+$/.test(process.env.CLAUDE_CODE_HOST_SESSION_ID || "") ? process.env.CLAUDE_CODE_HOST_SESSION_ID : "";
     let id, statut;
     try {
-      const r = await appel("/api/demandes", { outil: p.tool_name, input: entree, origine: "chat", session, empreinte: empreinte(p.tool_name, entree), chat: titreChat(), hote }, 800);
+      const r = await appel("/api/demandes", { outil: p.tool_name, input: entree, origine: "chat", session, empreinte: empreinte(p.tool_name, entree), chat: titreChat(), hote, pid: process.pid, agent: String(p.agent_id || "").slice(0, 60) }, 800);
       if (!r.ok) return;
       ({ id, statut } = await r.json());
     } catch {
@@ -121,7 +150,18 @@ async function principal() {
     while (Date.now() < fin) {
       await attendre(500);
       if (process.ppid !== pere && process.ppid === 1) return lacher();
-      if (bash && ++tour % 2 === 0 && commandePartie(await lirePs(), entree.command, parents, connus)) return lacher();
+      if (bash && ++tour % 2 === 0 && commandePartie(await lirePs(), entree.command, parents, connus)) {
+        let r = null;
+        try {
+          r = await appel(`/api/demandes/${id}`, { decision: "passer", cause: "partie" }, 1500);
+        } catch {
+        }
+        if (r?.ok) return process.exit(0);
+        for (const l of (await lirePs()).split("\n")) {
+          const m = l.match(/^\s*(\d+)\s+(\d+)\s/);
+          if (m && parents.has(+m[2])) connus.add(+m[1]);
+        }
+      }
       let d;
       try {
         const r = await appel(`/api/demandes/${id}`, null, 1500);
@@ -164,7 +204,7 @@ async function principal() {
   if (["PostToolUse", "PostToolUseFailure", "PermissionDenied", "Stop", "UserPromptSubmit"].includes(evenement)) {
     const tout = evenement === "Stop" || evenement === "UserPromptSubmit";
     try {
-      await appel("/api/demandes/resolu", { session, empreinte: tout ? null : empreinte(p.tool_name, p.tool_input), outil: p.tool_name }, 500);
+      await appel("/api/demandes/resolu", { session, empreinte: tout ? null : empreinte(p.tool_name, p.tool_input) || "x", agent: String(p.agent_id || "").slice(0, 60), outil: p.tool_name, champs: tout ? [] : champsDe(p.tool_input) }, 500);
     } catch {
     }
   }

@@ -1,5 +1,5 @@
 {
-  "version": "0.4.1",
+  "version": "0.4.2",
   "depot": "Andreas97401/astro-notch",
-  "notes": ["Requests you accept in Claude leave the notch at once", "Repairs itself after a crash", "Survives Node updates", "Mascot never squashed"]
+  "notes": ["Requests never vanish while Claude still waits", "Smoother motion everywhere", "New soft sounds", "A nod answers right away", "New animated tour"]
 }

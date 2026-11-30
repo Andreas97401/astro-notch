@@ -665,13 +665,19 @@ function ondeIle(c, retard = 0, force = 1) {
   svg.style.filter = `drop-shadow(0 0 6px ${c}) drop-shadow(0 0 14px ${c})`;
   svg.appendChild(p);
   document.body.appendChild(svg);
+  let coupe = 0;
+  svg.couper = () => {
+    coupe ||= performance.now();
+  };
   const dur = 1500, t0 = performance.now() + retard;
   const pas = (t) => {
     const k = Math.min(1, Math.max(0, (t - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
     const g = typeof geometrie === "object" ? geometrie : geo;
     p.setAttribute("d", cheminIle(g.demi + 210 * e, g.h + 120 * e, g.r + 70 * e, g.ep + 26 * e));
     p.setAttribute("stroke-width", (2.4 - 1.8 * e) * force);
-    svg.style.opacity = t < t0 ? 0 : (1 - k) * force;
+    const reste = coupe ? Math.max(0, 1 - (t - coupe) / 220) : 1;
+    svg.style.opacity = t < t0 ? 0 : (1 - k) * force * reste;
+    if (!reste) return svg.remove();
     if (k < 1) requestAnimationFrame(pas);
     else svg.remove();
   };
@@ -685,7 +691,7 @@ const MOMENTS = {
   accorde: ["#5B9BF8", [[5, 0, 390, 2.6]]],
   lance: ["#5B9BF8", [[7, 0, 410, 2.4], [15, 110, 380, 1.5]]],
   fini: ["#30D158", [[9, 0, 520, 2.5], [20, 115, 470, 1.6]]],
-  valide: ["#5B9BF8", [[5, 0, 370, 1.6]]]
+  valide: ["#30D158", [[5, 0, 370, 1.6]]]
 };
 const ns = "http://www.w3.org/2000/svg";
 let geometrie = geo, evenement;
@@ -718,7 +724,15 @@ function signal(couleur, impulsions) {
   evenement = svg;
   setTimeout(() => svg.remove(), 650);
 }
+const RANG = { demande: 3, fini: 2, valide: 2, lance: 1, message: 1 };
+let dernierMoment = { r: 0, t: -9999 };
 function moment(m) {
+  const r = RANG[m];
+  if (!r) return;
+  const t = performance.now();
+  if (t - dernierMoment.t < 1700 && r <= dernierMoment.r) return;
+  dernierMoment = { r, t };
+  document.querySelectorAll(".fx-onde-ile").forEach((x) => x.couper?.());
   const c = MOMENTS[m][0];
   ondeIle(c);
   ondeIle(c, 220, 0.6);
@@ -1027,7 +1041,7 @@ if (!DEMO) {
   lireReglages();
   setInterval(lireReglages, 5e3);
 }
-const priorites = [["demandes", "demande"], ["finis", "fini"], ["accordees", "accorde"], ["archives", "valide"], ["tours", "message"], ["enCours", "lance"]];
+const priorites = [["demandes", "demande"], ["finis", "fini"], ["archives", "valide"], ["tours", "message"], ["enCours", "lance"]];
 let versionVue, vuApercu, vues, relaiVu = 0;
 function appliquer(r) {
   if (versionVue && r.versionUi && r.versionUi !== versionVue) return location.reload();

@@ -208,6 +208,14 @@ final class Couche: NSObject, WKScriptMessageHandler, WKNavigationDelegate, NSWi
         }
     }
 
+    static var sons: [String: NSSound] = [:]
+    static func chargerSons() {
+        let d = (DUET as NSString).deletingLastPathComponent + "/sons"
+        DispatchQueue.global(qos: .utility).async {
+            let l = ((try? FileManager.default.contentsOfDirectory(atPath: d)) ?? []).filter { $0.hasSuffix(".wav") }.compactMap { n in NSSound(contentsOfFile: d + "/" + n, byReference: false).map { (String(n.dropLast(4)), $0) } }
+            DispatchQueue.main.async { for (n, s) in l { sons[n] = s } }
+        }
+    }
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
         let fi = message.frameInfo, so = fi.securityOrigin
         guard fi.isMainFrame, so.protocol == "http", so.host == "127.0.0.1", so.port == PORT else { return }
@@ -221,9 +229,12 @@ final class Couche: NSObject, WKScriptMessageHandler, WKNavigationDelegate, NSWi
         else if type == "copier", let t = o["texte"] as? String, t.count <= 200_000 { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(t, forType: .string) }
         else if type == "son", let nom = o["nom"] as? String, nom.range(of: "^[A-Za-z0-9-]{1,40}$", options: .regularExpression) != nil {
 
-            let f = NSHomeDirectory() + "/.local/share/astro/sons/\(nom).wav"
+            let livre = (DUET as NSString).deletingLastPathComponent + "/sons/\(nom).wav"
+            let f = FileManager.default.fileExists(atPath: livre) ? livre : NSHomeDirectory() + "/.local/share/astro/sons/\(nom).wav"
             let repli = ["dictation-begin": "Pop", "dictation-end": "Bottle", "runningmisterygame": "Submarine", "runningspaceship": "Blow", "running": "Pop", "hud-cran-up-03": "Tink", "hud-cran-down-03": "Bottle", "runningtap": "Pop", "succes": "Glass", "permission": "Hero", "respondfuturistic1": "Purr", "permissionshortwarning": "Basso", "hud-cran-release-03": "Morse", "respondfuturistic2": "Tink"]
-            let son = FileManager.default.fileExists(atPath: f) ? NSSound(contentsOfFile: f, byReference: true) : NSSound(named: NSSound.Name(repli[nom] ?? nom))
+
+            if Couche.sons[nom] == nil, FileManager.default.fileExists(atPath: f) { Couche.sons[nom] = NSSound(contentsOfFile: f, byReference: false) }
+            let son = Couche.sons[nom].flatMap { $0.copy() as? NSSound } ?? NSSound(named: NSSound.Name(repli[nom] ?? nom))
             let v = Float((o["volume"] as? Double) ?? 0.4); son?.volume = nom == "permission" || nom == "succes" ? v * 0.6 : v; son?.play()
         }
         else if type == "garde" { glisse = (o["on"] as? Bool) ?? false }
@@ -425,6 +436,7 @@ final class Appli: NSObject, NSApplicationDelegate {
                 }
             }.resume()
         }
+        Couche.chargerSons()
         installerRaccourci()
 
         let verifierPleinEcran = {

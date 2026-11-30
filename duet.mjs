@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { creerTaches } from "./taches.mjs";
 import { racineGit, creerCopie, diffCopie, appliquerCopie, jeterCopie } from "./copie.mjs";
 import { verifierHooks } from "./hooks.mjs";
+import { champsDe, resoudre } from "./hook-accord.mjs";
 import { lancerSuggestions } from "./suggerer.mjs";
 import { ajouterCarte, deplacer, suivreTaches, proposerDepuisPasse, promptCarte, rejeter, enfantsPrets, libererEnfants, modifierCarte, lienClaude, OU_LANCER } from "./tableau.mjs";
 import { signauxMails, signauxFactures, signauxJour, lireReponseClaude, integrer, passeDue } from "./lib.mjs";
@@ -154,8 +155,23 @@ const garderBon = () => {
   } catch {
   }
 };
+export function fusionDemandes(disque, e) {
+  if (!Array.isArray(disque)) return e.demandes;
+  const l = [...e.demandes || []], i = new Map(l.map((d, k) => [d.id, k]));
+  for (const d of disque) {
+    const k = i.get(d.id);
+    if (k === void 0) {
+      if (d.statut === "attente") l.push(d);
+    } else if (l[k].statut === "attente" && d.statut !== "attente") l[k] = d;
+  }
+  return l.sort((a, b) => String(b.cree).localeCompare(String(a.cree)));
+}
 const ecrireEtat = (e) => {
   fs.mkdirSync(DIR, { recursive: true });
+  if (e.demandes) try {
+    e.demandes = fusionDemandes(JSON.parse(fs.readFileSync(ETAT, "utf8")).demandes, e);
+  } catch {
+  }
   const tmp = `${ETAT}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(e, null, 1));
   fs.renameSync(tmp, ETAT);
@@ -397,11 +413,34 @@ function serveur(port) {
       e.usage = { cinq: cinq || e.usage?.cinq || null, semaine: semaine || e.usage?.semaine || null, quand: (/* @__PURE__ */ new Date()).toISOString() };
     });
   }
-  let sondeEnCours = false;
-  function sonderUsage() {
+  let sondeEnCours = false, dernierEssai = 0;
+  const sonde = { etat: "lecture" };
+  const usagePerime = () => {
     const u = lireEtat().usage;
-    if (sondeEnCours || u && Date.now() - Date.parse(u.quand) < 15 * 6e4) return;
+    return !u?.cinq || Date.now() - Date.parse(u.quand) > 5 * 6e4 || u.cinq.reset && u.cinq.reset * 1e3 < Date.now();
+  };
+  async function sonderUsage() {
+    if (DEMO || sondeEnCours || !usagePerime() || Date.now() - dernierEssai < 15e3) return;
+    dernierEssai = Date.now();
     sondeEnCours = true;
+    if (!trouverClaude()) {
+      sonde.etat = "absent";
+      sondeEnCours = false;
+      return;
+    }
+    const co = await new Promise((ok) => execFile(binClaude(), ["auth", "status"], { timeout: 12e3, env: { ...process.env, CLAUDECODE: "" } }, (e, out) => {
+      try {
+        ok(JSON.parse(String(out).slice(String(out).indexOf("{"))).loggedIn === true);
+      } catch {
+        ok(null);
+      }
+    }));
+    if (co === false) {
+      sonde.etat = "deconnecte";
+      sondeEnCours = false;
+      return;
+    }
+    let vuLimite = false, vuResultat = false;
     let reste = "";
     const env = { ...process.env, ASTRO_SESSION: "1" };
     delete env.CLAUDE_CODE_SESSION_ATTENDED;
@@ -410,15 +449,21 @@ function serveur(port) {
       reste += d;
       const l = reste.split("\n");
       reste = l.pop();
-      for (const x of l) if (x.includes('"rate_limit_event"')) {
-        try {
-          noterUsage(JSON.parse(x).rate_limit_info);
-        } catch {
+      for (const x of l) {
+        if (x.includes('"rate_limit_event"')) {
+          try {
+            noterUsage(JSON.parse(x).rate_limit_info);
+            vuLimite = true;
+          } catch {
+          }
         }
+        if (x.includes('"type":"result"')) vuResultat = true;
       }
     });
     const fin = () => {
+      if (!sondeEnCours) return;
       sondeEnCours = false;
+      sonde.etat = lireEtat().usage?.cinq ? "ok" : vuResultat ? "sans" : "erreur";
     };
     p.on("close", fin);
     p.on("error", fin);
@@ -428,6 +473,13 @@ function serveur(port) {
       } catch {
       }
     }, 9e4);
+  }
+  if (!DEMO) {
+    setTimeout(sonderUsage, 6e3);
+    setInterval(() => {
+      const u = lireEtat().usage;
+      if (!u?.cinq || u.cinq.reset && u.cinq.reset * 1e3 < Date.now()) sonderUsage();
+    }, 6e4);
   }
   const taches = creerTaches({
     racine: RACINE,
@@ -581,10 +633,22 @@ function serveur(port) {
     dernierTic = t;
     const att = (lireEtat().demandes || []).filter((d) => d.statut === "attente" && d.origine === "chat");
     for (const d of att) if (saut || !vieDemandes.has(d.id)) vieDemandes.set(d.id, t);
-    const mortes = new Set(att.filter((d) => t - vieDemandes.get(d.id) > 6e3).map((d) => d.id));
+    const vit = (pid) => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch (x) {
+        return x.code === "EPERM";
+      }
+    };
+    const mortes = new Set(att.filter((d) => {
+      const muet = t - vieDemandes.get(d.id);
+      return d.pid ? muet > 2500 && !vit(d.pid) : muet > 45e3;
+    }).map((d) => d.id));
     if (mortes.size) patcher((e) => {
       for (const d of e.demandes || []) if (mortes.has(d.id) && d.statut === "attente") {
         d.statut = "ailleurs";
+        d.cause = "crochet arrêté";
         d.repondu = (/* @__PURE__ */ new Date()).toISOString();
       }
     });
@@ -740,6 +804,7 @@ function serveur(port) {
         return envoyer(fs.existsSync(perso) ? perso : path.join(ICI, "ui/duet.avatar.json"), "application/json");
       }
       const po = req.url.match(/^\/polices\/(Poppins-(?:Regular|Medium|SemiBold)\.ttf)$/);
+      if (req.method === "GET" && po && fs.existsSync(path.join(ICI, "polices", po[1]))) return envoyer(path.join(ICI, "polices", po[1]), "font/ttf");
       if (req.method === "GET" && po) {
         const f = path.join(os.homedir(), ".local/share/astro/polices", po[1]);
         if (fs.existsSync(f)) return envoyer(f, "font/ttf");
@@ -792,7 +857,7 @@ function serveur(port) {
       if (req.method === "GET" && req.url === "/api/etat") {
         const e = lireEtat();
         const regl = (e.demandes || []).filter((d) => d.statut !== "attente").slice(0, 5);
-        return json(200, { ...e, maj, shelf: pourPage(e.shelf), cartes: (e.cartes || []).map((c) => c.colonne === "archive" ? { id: c.id, colonne: c.colonne, titre: c.titre } : c), demandes: [...(e.demandes || []).filter((d) => d.statut === "attente"), ...regl], chats: chatsVivants(), chatsFinis: chatsFinis.filter((c) => Date.now() - c.fin < 10 * 6e4), confiance: [...confiance].map(([session, v]) => ({ session, ...v })), demo: DEMO, versionUi: versionUi() });
+        return json(200, { ...e, maj, sonde, shelf: pourPage(e.shelf), cartes: (e.cartes || []).map((c) => c.colonne === "archive" ? { id: c.id, colonne: c.colonne, titre: c.titre } : c), demandes: [...(e.demandes || []).filter((d) => d.statut === "attente"), ...regl], chats: chatsVivants(), chatsFinis: chatsFinis.filter((c) => Date.now() - c.fin < 10 * 6e4), confiance: [...confiance].map(([session, v]) => ({ session, ...v })), demo: DEMO, versionUi: versionUi() });
       }
       if (req.method === "POST" && req.url === "/api/passe") {
         passe().catch(() => {
@@ -896,16 +961,21 @@ function serveur(port) {
         const t = trouverClaude();
         return json(200, { installe: !!t, source: t?.source || null, plateforme: process.platform });
       }
-      if (req.method === "GET" && req.url === "/api/diagnostic") return json(200, await diagnostic({ script: path.join(ICI, "hook-accord.mjs"), ...DEMO ? { claude: null, app: true } : {} }));
+      if (req.method === "GET" && req.url === "/api/diagnostic") {
+        const dg = await diagnostic({ script: path.join(ICI, "hook-accord.mjs"), ...DEMO ? { claude: null, app: true } : {} });
+        if (dg.connecte) sonderUsage();
+        return json(200, dg);
+      }
       if (req.method === "POST" && req.url === "/api/claude-cli/ouvrir") {
-        execFile("/usr/bin/open", [{ app: "claude://code/new", telecharger: "https://claude.ai/download", ...Object.fromEntries(["Privacy_Reminders", "Privacy_Automation", "Privacy_Motion"].map((k) => [k, `x-apple.systempreferences:com.apple.preference.security?${k}`])) }[(await corpsJson(req)).quoi] || "https://claude.ai/download"], () => {
+        const quoi = (await corpsJson(req)).quoi;
+        execFile("/usr/bin/open", quoi === "safari" ? ["-a", "Safari"] : [{ app: "claude://code/new", telecharger: "https://claude.ai/download", ...Object.fromEntries(["Privacy_Reminders", "Privacy_Automation", "Privacy_Motion"].map((k) => [k, `x-apple.systempreferences:com.apple.preference.security?${k}`])) }[quoi] || "https://claude.ai/download"], () => {
         });
         return json(200, { ok: true });
       }
       if (req.method === "POST" && req.url === "/api/claude-cli/connexion") {
         const f = path.join(DIR, "connecter-claude.command");
         fs.writeFileSync(f, `#!/bin/bash
-echo "Sign in to Claude, then come back to Astro and press Run."
+echo "Sign in to Claude in the browser page that opens, then come back to Astro."
 "${binClaude()}" auth login || "${binClaude()}"
 `, { mode: 493 });
         execFile("/usr/bin/open", ["-a", "Terminal", f], () => {
@@ -917,7 +987,7 @@ echo "Sign in to Claude, then come back to Astro and press Run."
           spawn("cmd.exe", ["/d", "/c", "start", '"Install Claude Code"', "powershell", "-NoExit", "-ExecutionPolicy", "Bypass", "-Command", 'irm https://claude.ai/install.ps1 | iex; Write-Host; Write-Host "Now sign in to Claude:"; & "$env:USERPROFILE\\.local\\bin\\claude.exe"'], { detached: true, stdio: "ignore", windowsHide: false }).unref();
         } else {
           const f = path.join(DIR, "installer-claude.command");
-          fs.writeFileSync(f, '#!/bin/bash\ncurl -fsSL https://claude.ai/install.sh | bash && echo && echo "Now sign in to Claude:" && "$HOME/.local/bin/claude"\n', { mode: 493 });
+          fs.writeFileSync(f, '#!/bin/bash\ncurl -fsSL https://claude.ai/install.sh | bash && echo && echo "Claude Code is installed. Go back to Astro and press Sign in. You can close this window."\n', { mode: 493 });
           execFile("/usr/bin/open", ["-a", "Terminal", f], () => {
           });
         }
@@ -971,7 +1041,7 @@ echo "Sign in to Claude, then come back to Astro and press Run."
         const carte = (e.cartes || []).find((c) => c.id === b.carte);
         const outil = String(b.outil).replace(/^mcp__[^_]+__/, "");
         const titre = carte ? `${carte.titre} · wants to run ${outil}` : b.origine === "chat" ? `${b.chat ? `« ${String(b.chat).slice(0, 60)} »` : "A Claude Code chat"} wants to run ${outil}` : null;
-        const d = { id: crypto.randomBytes(6).toString("hex"), outil, resume, titre, statut: "attente", cree: (/* @__PURE__ */ new Date()).toISOString(), carte: b.carte || null, apercu, origine: b.origine || "tache", session: b.session || null, empreinte: b.empreinte || null, chat: b.chat ? String(b.chat).slice(0, 80) : null, hote: /^local_[\w-]{8,80}$/.test(String(b.hote || "")) ? b.hote : null };
+        const d = { id: crypto.randomBytes(6).toString("hex"), outil, resume, titre, statut: "attente", cree: (/* @__PURE__ */ new Date()).toISOString(), carte: b.carte || null, apercu, origine: b.origine || "tache", session: b.session || null, empreinte: b.empreinte || null, champs: b.origine === "chat" ? champsDe(i) : void 0, chat: b.chat ? String(b.chat).slice(0, 80) : null, hote: /^local_[\w-]{8,80}$/.test(String(b.hote || "")) ? b.hote : null };
         if (outil === "AskUserQuestion") {
           d.questions = questionsDe(i);
           if (!d.questions.length) return json(400, { erreur: "questions" });
@@ -987,29 +1057,21 @@ echo "Sign in to Claude, then come back to Astro and press Run."
           d.auto = true;
           d.repondu = d.cree;
         }
-        e.demandes = [d, ...e.demandes || []].slice(0, 30);
+        d.pid = Number.isInteger(b.pid) && b.pid > 1 ? b.pid : null;
+        d.agent = b.agent ? String(b.agent).slice(0, 60) : null;
+        {
+          let n = 0;
+          e.demandes = [d, ...e.demandes || []].filter((x) => x.statut === "attente" || n++ < 30);
+        }
         ecrireEtat(e);
         return json(201, { id: d.id, statut: d.statut });
       }
       if (req.method === "POST" && req.url === "/api/demandes/resolu") {
         const b = await corpsJson(req);
         const e = lireEtat();
-        let n = 0;
         if (!b.session) return json(400, { erreur: "session manquante" });
-        for (const d of e.demandes || []) if (d.statut === "attente" && d.origine === "chat" && d.session === b.session && (!b.empreinte || d.empreinte === b.empreinte)) {
-          d.statut = "ailleurs";
-          d.repondu = (/* @__PURE__ */ new Date()).toISOString();
-          n++;
-        }
-        if (!n && b.empreinte && b.outil) {
-          const d = (e.demandes || []).filter((x) => x.statut === "attente" && x.origine === "chat" && x.session === b.session && x.outil === b.outil).sort((x, y) => x.cree.localeCompare(y.cree))[0];
-          if (d) {
-            d.statut = "ailleurs";
-            d.repondu = (/* @__PURE__ */ new Date()).toISOString();
-            n++;
-          }
-        }
-        if (n) ecrireEtat(e);
+        const avant = JSON.stringify(e.demandes || []), n = resoudre(e.demandes, b);
+        if (JSON.stringify(e.demandes || []) !== avant) ecrireEtat(e);
         return json(200, { effacees: n });
       }
       if (req.method === "POST" && req.url === "/api/demandes/tout") {
@@ -1049,7 +1111,9 @@ echo "Sign in to Claude, then come back to Astro and press Run."
         const d = (e.demandes || []).find((x) => x.id === de[1]);
         if (!d) return json(404, { erreur: "introuvable" });
         if (b.par === "tete" && (b.confiance || d.outil === "ExitPlanMode" || (d.outil === "AskUserQuestion" ? b.decision !== "reponse" : !["allow", "deny"].includes(b.decision)))) return json(403, { erreur: "This one needs a click" });
+        if (d.statut === "attente" && b.cause === "partie" && (e.demandes || []).some((x) => x.id !== d.id && x.session === d.session && x.empreinte && x.empreinte === d.empreinte && x.statut === "allow" && !x.clos)) return json(409, { erreur: "twin" });
         if (d.statut === "attente") {
+          if (b.decision === "passer") d.cause = b.cause === "partie" ? "déjà lancée dans Claude" : "passée";
           if (b.decision === "reponse") {
             const r = {};
             for (const q of d.questions || []) {
