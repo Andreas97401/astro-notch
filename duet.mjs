@@ -76,9 +76,10 @@ export function questionsDe(i) {
     options: (Array.isArray(q.options) ? q.options : []).map((o) => typeof o === "string" ? { label: o } : { label: String(o?.label || ""), description: String(o?.description || "") }).filter((o) => o.label.trim()).slice(0, 12).map((o) => ({ label: o.label.trim().slice(0, 200), description: (o.description || "").slice(0, 300) }))
   }));
 }
+const portNormal = 4418 + Math.max(0, (process.getuid?.() ?? 501) - 501), portHooks = process.env.DUET_PORT && +process.env.DUET_PORT !== portNormal ? +process.env.DUET_PORT : null;
 const appClaude = () => ["/Applications/Claude.app", path.join(os.homedir(), "Applications/Claude.app")].some((f) => fs.existsSync(f));
 export async function diagnostic({ claude = trouverClaude(), app = appClaude(), script, executer } = {}) {
-  const exe = executer || ((f, a) => new Promise((ok) => execFile(f, a, { timeout: 15e3, env: { ...process.env, CLAUDECODE: "", CLAUDE_CODE_ENTRYPOINT: "" } }, (e, out) => ok({ code: e ? e.code ?? 1 : 0, sortie: String(out || "") }))));
+  const exe = executer || ((f, a) => new Promise((ok) => execFile(f, a, { timeout: 15e3, env: { ...process.env, CLAUDECODE: "", CLAUDE_CODE_ENTRYPOINT: "" } }, (e, out) => ok({ code: e ? e.killed ? "lent" : e.code ?? 1 : 0, sortie: String(out || "") }))));
   let connecte = null, formule = "";
   if (claude) {
     const r = await exe(claude.chemin, ["auth", "status"]);
@@ -87,7 +88,7 @@ export async function diagnostic({ claude = trouverClaude(), app = appClaude(), 
       connecte = !!j.loggedIn;
       formule = /^[a-z]{2,12}$/i.test(j.subscriptionType || "") ? j.subscriptionType : j.authMethod === "api_key" ? "api" : "";
     } catch {
-      connecte = r.code === 0 ? null : false;
+      connecte = r.code === 0 || r.code === "lent" ? null : false;
     }
   }
   let rappels = "absent";
@@ -98,7 +99,7 @@ export async function diagnostic({ claude = trouverClaude(), app = appClaude(), 
   }
   let hooks = { ok: false };
   try {
-    hooks = verifierHooks({ script, creer: !!claude || app });
+    hooks = verifierHooks({ script, creer: !!claude || app, port: portHooks });
   } catch (e) {
     hooks = { ok: false, erreur: String(e.message).slice(0, 160) };
   }
@@ -114,18 +115,44 @@ export async function diagnostic({ claude = trouverClaude(), app = appClaude(), 
 export const reglages = (e) => ({ ...REGLAGES_DEFAUT, ...Object.fromEntries(Object.entries(e?.reglages || {}).filter(([k]) => k in REGLAGES_DEFAUT)) });
 const jourLocal = () => new Intl.DateTimeFormat("en-CA", { timeZone: void 0 }).format(/* @__PURE__ */ new Date());
 const lireEtat = () => {
+  let err;
   for (let i = 0; i < 3; i++) {
     try {
-      return JSON.parse(fs.readFileSync(ETAT, "utf8"));
+      const e = JSON.parse(fs.readFileSync(ETAT, "utf8"));
+      if (e && typeof e === "object" && !Array.isArray(e)) return e;
+      throw new SyntaxError("pas un objet");
     } catch (e) {
+      err = e;
       if (e.code === "ENOENT") return { messages: [] };
+      if (!(e instanceof SyntaxError)) break;
     }
   }
+  if (!(err instanceof SyntaxError)) throw new Error(`Astro cannot read its data: ${err.code || err.message}`);
+  return reparerEtat();
+};
+const BON = ETAT + ".bon";
+function reparerEtat() {
+  const cote = `${ETAT}.illisible-${Date.now()}`;
+  fs.renameSync(ETAT, cote);
+  let e = { messages: [] };
   try {
-    fs.copyFileSync(ETAT, ETAT + ".illisible");
+    const b = JSON.parse(fs.readFileSync(BON, "utf8"));
+    if (b && typeof b === "object") e = b;
   } catch {
   }
-  throw new Error("etat.json illisible : rien n'est réécrit (copie dans etat.json.illisible)");
+  e.reparation = { quand: (/* @__PURE__ */ new Date()).toISOString(), fichier: cote, repris: !!e.cartes };
+  console.error((/* @__PURE__ */ new Date()).toISOString(), "état abîmé mis de côté :", cote, e.cartes ? "(dernière bonne copie reprise)" : "(aucune copie)");
+  ecrireEtat(e);
+  return e;
+}
+const garderBon = () => {
+  try {
+    const t = fs.readFileSync(ETAT, "utf8"), e = JSON.parse(t);
+    if (!e || typeof e !== "object") return;
+    fs.writeFileSync(BON + ".tmp", t);
+    fs.renameSync(BON + ".tmp", BON);
+  } catch {
+  }
 };
 const ecrireEtat = (e) => {
   fs.mkdirSync(DIR, { recursive: true });
@@ -547,10 +574,30 @@ function serveur(port) {
   if (!DEMO) setInterval(() => {
     if (!rappelsLus && essaisRappels++ < 60) synchroRappels();
   }, 1e4).unref?.();
+  const vieDemandes = /* @__PURE__ */ new Map();
+  let dernierTic = Date.now();
+  if (!DEMO) setInterval(() => {
+    const t = Date.now(), saut = t - dernierTic > 4e3;
+    dernierTic = t;
+    const att = (lireEtat().demandes || []).filter((d) => d.statut === "attente" && d.origine === "chat");
+    for (const d of att) if (saut || !vieDemandes.has(d.id)) vieDemandes.set(d.id, t);
+    const mortes = new Set(att.filter((d) => t - vieDemandes.get(d.id) > 6e3).map((d) => d.id));
+    if (mortes.size) patcher((e) => {
+      for (const d of e.demandes || []) if (mortes.has(d.id) && d.statut === "attente") {
+        d.statut = "ailleurs";
+        d.repondu = (/* @__PURE__ */ new Date()).toISOString();
+      }
+    });
+    if (vieDemandes.size > 200) {
+      for (const k of vieDemandes.keys()) if (!att.some((d) => d.id === k)) vieDemandes.delete(k);
+    }
+  }, 1e3);
+  garderBon();
+  setInterval(garderBon, 5 * 6e4);
   const garderHooks = () => {
     if (DEMO) return;
     try {
-      const r = verifierHooks({ script: path.join(ICI, "hook-accord.mjs"), creer: !!trouverClaude() || appClaude() });
+      const r = verifierHooks({ script: path.join(ICI, "hook-accord.mjs"), creer: !!trouverClaude() || appClaude(), port: portHooks });
       if (r.repare) console.log((/* @__PURE__ */ new Date()).toISOString(), "hooks remis :", r.manquants.join(", "));
       patcher((e) => {
         e.hooks = { ...r, vu: (/* @__PURE__ */ new Date()).toISOString() };
@@ -991,6 +1038,7 @@ echo "Sign in to Claude, then come back to Astro and press Run."
       }
       const de = req.url.match(/^\/api\/demandes\/([a-f0-9]{12})$/);
       if (de && req.method === "GET") {
+        vieDemandes.set(de[1], Date.now());
         const d = (lireEtat().demandes || []).find((x) => x.id === de[1]);
         return d ? json(200, d) : json(404, { erreur: "introuvable" });
       }
@@ -1274,7 +1322,10 @@ echo "Sign in to Claude, then come back to Astro and press Run."
       if (res.headersSent) return res.destroy();
       json(e.code === 400 || e instanceof SyntaxError ? 400 : 500, { erreur: String(e.message) });
     }
-  }).listen(port, "127.0.0.1", () => console.log(`Astro${DEMO ? " (démo)" : ""} sur http://localhost:${port}`));
+  }).listen(port, "127.0.0.1", () => console.log(`Astro${DEMO ? " (démo)" : ""} sur http://localhost:${port}`)).on("error", (e) => {
+    console.error(e.code === "EADDRINUSE" ? `Port ${port} is used by another program. Run install.sh again: Astro picks a free one.` : e.message);
+    process.exit(3);
+  });
   if (process.argv.includes("--auto")) planifier();
   inscrireChats();
   if (process.env.DUET_PARENT) setInterval(() => {

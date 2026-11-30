@@ -3,6 +3,7 @@ import path from "node:path";
 import os from "node:os";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { execFile } from "node:child_process";
 const DUET = process.env.DUET_URL || `http://127.0.0.1:${process.env.DUET_PORT || String(4418 + Math.max(0, (process.getuid?.() ?? 501) - 501))}`;
 const evenement = process.argv[2] || "";
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -62,6 +63,16 @@ export function decision(d, entree) {
   if (d.statut === "deny") return { behavior: "deny", message: d.message ? `From the Astro island: ${d.message}` : "The user denied this from the Astro island." };
   return null;
 }
+export const aplatir = (t) => String(t || "").replace(/\\01[0-5]/g, "").replace(/[\s'"\\]+/g, "");
+export function commandePartie(ps, commande, parents, connus = /* @__PURE__ */ new Set()) {
+  const voulu = aplatir(String(commande || "").replace(/[^\x20-\x7e\s]/g, "")).slice(0, 160);
+  if (voulu.length < 2) return false;
+  return ps.split("\n").some((l) => {
+    const m = l.match(/^\s*(\d+)\s+(\d+)\s+(.*)$/);
+    return m && parents.has(+m[2]) && !connus.has(+m[1]) && +m[1] !== process.pid && /(^|\/)(zsh|bash|sh)\s/.test(m[3]) && /\beval\b|\s-l?i?c\s/.test(m[3]) && !m[3].includes("hook-accord") && aplatir(m[3].replace(/[^\x20-\x7e\s]|M-\^?./g, "")).includes(voulu);
+  });
+}
+const lirePs = () => new Promise((ok) => execFile("/bin/ps", ["-axww", "-o", "pid=,ppid=,command="], { maxBuffer: 16e6, timeout: 3e3 }, (e, out) => ok(e ? "" : out)));
 const sortie = (dec) => JSON.stringify({ hookSpecificOutput: { hookEventName: "PermissionRequest", decision: dec } });
 async function principal() {
   let p;
@@ -84,9 +95,33 @@ async function principal() {
       return;
     }
     if (statut === "allow") return process.stdout.write(sortie(decision({ statut }, entree)));
+    const lacher = async () => {
+      try {
+        await appel(`/api/demandes/${id}`, { decision: "passer" }, 600);
+      } catch {
+      }
+      process.exit(0);
+    };
+    for (const sg of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(sg, lacher);
+    const pere = process.ppid, bash = p.tool_name === "Bash" && typeof entree.command === "string";
+    let parents = /* @__PURE__ */ new Set([pere]), connus = /* @__PURE__ */ new Set(), tour = 0;
+    if (bash) {
+      const ps = await lirePs();
+      for (const l of ps.split("\n")) {
+        const m = l.match(/^\s*(\d+)\s+(\d+)\s+(.*)$/);
+        if (!m) continue;
+        if (+m[1] === pere && /(^|\/)(zsh|bash|sh)\s/.test(m[3])) parents.add(+m[2]);
+      }
+      for (const l of ps.split("\n")) {
+        const m = l.match(/^\s*(\d+)\s+(\d+)\s/);
+        if (m && parents.has(+m[2])) connus.add(+m[1]);
+      }
+    }
     const fin = Date.now() + 29 * 60 * 1e3;
     while (Date.now() < fin) {
       await attendre(500);
+      if (process.ppid !== pere && process.ppid === 1) return lacher();
+      if (bash && ++tour % 2 === 0 && commandePartie(await lirePs(), entree.command, parents, connus)) return lacher();
       let d;
       try {
         const r = await appel(`/api/demandes/${id}`, null, 1500);

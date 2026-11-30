@@ -2985,10 +2985,10 @@ body.banniere .astro .corps {
     transform: translateY(0) scale(1);
   }
   40% {
-    transform: translateY(-14%) scale(.96, 1.05);
+    transform: translateY(-9%) scale(.985, 1.025);
   }
   70% {
-    transform: translateY(0) scale(1.06, .94);
+    transform: translateY(0) scale(1.03, .97);
   }
 }
 @keyframes brille {
@@ -3224,10 +3224,10 @@ body.banniere .astro .corps {
 }
 @keyframes etire {
   40% {
-    transform: scale(.92, 1.14);
+    transform: scale(.97, 1.05);
   }
   70% {
-    transform: scale(1.06, .94);
+    transform: scale(1.02, .98);
   }
 }
 .astro.g-baille .yeux {
@@ -3348,10 +3348,10 @@ body.banniere .astro .corps {
 }
 @keyframes coucou {
   30% {
-    transform: translateY(18%) scaleY(.85);
+    transform: translateY(8%) rotate(-5deg);
   }
   60% {
-    transform: translateY(-10%);
+    transform: translateY(-6%) rotate(5deg);
   }
 }
 #avMini .astro {
@@ -6938,10 +6938,16 @@ body.alerte .pilule i {
 }
 #avMini {
   padding-left: 6px;
+  flex: none;
 }
 #avMini.mascotte svg {
   width: 25px;
   height: 25px;
+  flex: none;
+}
+.mascotte > svg {
+  flex: none;
+  aspect-ratio: 1;
 }
 #etatMini {
   position: relative;
@@ -7371,7 +7377,7 @@ body.repos:not(.ouvert):not(.peek):not(.banniere) #avMini {
 }
 @keyframes astProche {
   40% {
-    transform: translateY(-7%) scale(1.05, .96);
+    transform: translateY(-6%) scale(1.02, .985);
   }
 }
 .astro.proche .yeux {
@@ -7387,10 +7393,10 @@ body.repos:not(.ouvert):not(.peek):not(.banniere) #avMini {
 }
 @keyframes astClic {
   30% {
-    transform: translateY(6%) scale(1.1, .86);
+    transform: translateY(3%) scale(1.04, .96);
   }
   65% {
-    transform: translateY(-15%) scale(.95, 1.07);
+    transform: translateY(-9%) scale(.98, 1.03);
   }
 }
 .astro.clic .yeux {
@@ -7451,13 +7457,13 @@ body.repos:not(.ouvert):not(.peek):not(.banniere) #avMini {
     transform: none;
   }
   20% {
-    transform: translateY(5%) scale(1.12, .86);
+    transform: translateY(3%) scale(1.03, .97);
   }
   50% {
-    transform: translateY(-20%) scale(.94, 1.08);
+    transform: translateY(-9%) scale(.985, 1.02);
   }
   75% {
-    transform: translateY(3%) scale(1.06, .94);
+    transform: translateY(2%) scale(1.02, .98);
   }
 }
 .astro.mv-toupie {
@@ -7476,10 +7482,10 @@ body.repos:not(.ouvert):not(.peek):not(.banniere) #avMini {
     transform: none;
   }
   25% {
-    transform: translateY(6%) scale(1.1, .88);
+    transform: translateY(3%) scale(1.03, .97);
   }
   60% {
-    transform: translateY(-28%) rotate(300deg);
+    transform: translateY(-9%) rotate(300deg);
   }
   100% {
     transform: rotate(360deg);
@@ -7546,7 +7552,7 @@ body.repos:not(.ouvert):not(.peek):not(.banniere) #avMini {
 }
 @keyframes mvRecule {
   15% {
-    transform: translateY(-10%) scale(.95, 1.06);
+    transform: translateY(-8%) scale(.98, 1.03);
   }
   40% {
     transform: none;
@@ -7656,19 +7662,19 @@ body.repos:not(.ouvert):not(.peek):not(.banniere) #avMini {
 }
 @keyframes mvGelee {
   15% {
-    transform: scale(1.18, .84);
+    transform: rotate(-6deg) scale(1.04, .97);
   }
   30% {
-    transform: scale(.88, 1.12);
+    transform: rotate(5deg) scale(.98, 1.03);
   }
   45% {
-    transform: scale(1.08, .93);
+    transform: rotate(-4deg) scale(1.02, .985);
   }
   60% {
-    transform: scale(.96, 1.04);
+    transform: rotate(2.5deg);
   }
   75% {
-    transform: scale(1.02, .98);
+    transform: rotate(-1deg);
   }
 }
 .astro.mv-regard .yeux {
@@ -7709,7 +7715,7 @@ body.repos:not(.ouvert):not(.peek):not(.banniere) #avMini {
 }
 @keyframes mvRespire {
   50% {
-    transform: scale(1.06, .95);
+    transform: scale(1.02, .98);
   }
 }
 body:not(.ouvert):not(.peek):not(.banniere) #avMini .astro:is([class*=mv-], [class*=" g-"], .clic, .reveil, .oui, .non) * {
@@ -11170,7 +11176,7 @@ function mimerTete([, p, y]) {
   teteRef.p += dp * 0.02;
   teteRef.y += dy * 0.02;
   if (reduireAnimations.matches) return;
-  const b = (v, m) => Math.round(Math.max(-m, Math.min(m, v))), rx = b(dp * 1.3, 26), ry = b(-dy, 32);
+  const b = (v, m) => Math.round(Math.max(-m, Math.min(m, v))), rx = b(dp * 1.1, 16), ry = b(-dy, 22);
   for (const svg of document.querySelectorAll("#avMini .astro, #av .astro, #calTete .astro")) {
     if (!svg.checkVisibility?.({ opacityProperty: true, visibilityProperty: true })) continue;
     const k = rx + "," + ry;
@@ -12115,7 +12121,7 @@ function lignesDiag() {
   const att = (k) => diagAttente[k] && Date.now() - diagAttente[k] < 10 * 6e4, b = (q2, l, vert = true) => `<button class="btn ${vert ? "vert" : "gris"}" data-diag="${q2}">${l}</button>`, plan = d.formule ? `, ${d.formule === "api" ? "API key" : d.formule[0].toUpperCase() + d.formule.slice(1) + " plan"}` : "";
   return [
     d.claude ? ["ok", "Claude Code", d.commande && d.app ? "Found in the Claude app and in the terminal" : d.commande ? "Found in the terminal. The Claude app is optional" : "Found in the Claude app. The terminal version is optional", ""] : att("installer") ? ["attente", "Claude Code", "Finish the installation in the window that opened", b("installer", "Open again", false)] : ["non", "Claude Code", d.app ? "The Claude app is here, but its Code tab was never opened" : "Not on this Mac yet. Astro needs it to work", (d.app ? b("app", "Open Code tab", false) : b("telecharger", "Get the app", false)) + b("installer", "Install for me")],
-    !d.claude ? ["vide", "Signed in for tasks", "Comes after Claude Code", ""] : d.connecte ? ["ok", "Signed in for tasks", `Tasks can run on their own${plan}`, ""] : att("connexion") ? ["attente", "Signed in for tasks", "Finish signing in, in the window that opened", b("connexion", "Open again", false)] : ["non", "Signed in for tasks", d.claude === "app" ? "The app has its own sign-in. Tasks need this one, once" : "Needed once, so tasks can run on their own", b("connexion", "Sign in")],
+    !d.claude ? ["vide", "Signed in for tasks", "Comes after Claude Code", ""] : d.connecte ? ["ok", "Signed in for tasks", `Tasks can run on their own${plan}`, ""] : d.connecte === null ? ["attente", "Signed in for tasks", "Claude Code did not answer yet. Still trying", b("connexion", "Sign in", false)] : att("connexion") ? ["attente", "Signed in for tasks", "Finish signing in, in the window that opened", b("connexion", "Open again", false)] : ["non", "Signed in for tasks", d.claude === "app" ? "The app has its own sign-in. Tasks need this one, once" : "Needed once, so tasks can run on their own", b("connexion", "Sign in")],
     d.hooks.ok ? ["ok", "Requests in the notch", "Every Claude Code chat can ask you here", ""] : !d.claude && !d.app ? ["vide", "Requests in the notch", "Comes after Claude Code", ""] : ["non", "Requests in the notch", d.hooks.erreur || "Not connected yet", b("verifier", "Check again", false)],
     d.dossier.ok ? ["ok", "Work folder", `Tasks work in ${esc(d.dossier.chemin)}`, ""] : ["non", "Work folder", `Astro cannot write in ${esc(d.dossier.chemin)}`, ""]
   ];

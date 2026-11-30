@@ -10,7 +10,15 @@ import CoreMotion
 import AVFoundation
 
 let args = CommandLine.arguments
-let NODE = args.count > 1 ? args[1] : "/usr/local/bin/node"
+
+let NODE: String = {
+    let voulu = args.count > 1 ? args[1] : "/usr/local/bin/node", f = FileManager.default, m = NSHomeDirectory()
+    if f.isExecutableFile(atPath: voulu) { return voulu }
+    var c = ["/opt/homebrew/bin/node", "/usr/local/bin/node", m + "/.volta/bin/node", m + "/.local/bin/node"]
+    let nvm = m + "/.nvm/versions/node"
+    c += ((try? f.contentsOfDirectory(atPath: nvm)) ?? []).sorted { $0.compare($1, options: .numeric) == .orderedDescending }.map { nvm + "/" + $0 + "/bin/node" }
+    return c.first { f.isExecutableFile(atPath: $0) } ?? voulu
+}()
 let DUET = args.count > 2 ? args[2] : ""
 let PORT = args.count > 3 ? Int(args[3]) ?? 4419 : 4419
 let DEMO = args.contains("--demo")

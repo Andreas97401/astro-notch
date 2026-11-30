@@ -1,5 +1,5 @@
 {
-  "version": "0.4.0",
+  "version": "0.4.1",
   "depot": "Andreas97401/astro-notch",
-  "notes": ["Check-up on the first launch", "Updates from Settings", "Shorter closed notch", "Gentler nods with AirPods"]
+  "notes": ["Requests you accept in Claude leave the notch at once", "Repairs itself after a crash", "Survives Node updates", "Mascot never squashed"]
 }
