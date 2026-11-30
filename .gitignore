@@ -1,4 +1,4 @@
-dist/
-node_modules/
-electron/
 .DS_Store
+dist/
+electron/
+node_modules/

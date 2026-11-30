@@ -1,0 +1,72 @@
+#!/bin/zsh
+# Astro for macOS: builds the app on this Mac and starts it. Run again to update.
+set -euo pipefail
+SRC="$(cd "$(dirname "$0")" && pwd)"
+say() { print -r -- "$1"; }
+[[ "$(uname)" == Darwin ]] || { say "Astro for Mac needs macOS."; exit 1; }
+[[ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ]] || { say "Astro needs macOS 14 or later."; exit 1; }
+xcode-select -p >/dev/null 2>&1 || { say "Apple's command line tools are missing. Run: xcode-select --install   then run this again."; exit 1; }
+NODE="$(command -v node || true)"
+[[ -n "$NODE" ]] || { say "Node.js is missing. Install the LTS version from https://nodejs.org then run this again."; exit 1; }
+[[ "$("$NODE" -p 'process.versions.node.split(".")[0]')" -ge 20 ]] || { say "Astro needs Node.js 20 or later (you have $("$NODE" -v))."; exit 1; }
+NODE="$("$NODE" -p process.execPath)"
+ID=io.github.astro-notch
+APP="$HOME/Applications/Astro.app"; R="$APP/Contents/Resources"
+DEST="$HOME/Library/Application Support/Astro/app"; STATE="$HOME/.local/state/astro"; WORK="$HOME/Astro"
+PLIST="$HOME/Library/LaunchAgents/$ID.plist"
+PORT=$((4418 + $(id -u) - 501)); (( PORT >= 4418 )) || PORT=4418
+if [[ -d "$APP" && ! -f "$R/astro-notch" ]]; then say "Another app named Astro is already in ~/Applications. Nothing was changed."; exit 1; fi
+B="$(mktemp -d)"; trap 'rm -rf "$B"' EXIT
+say "Building Astro (about a minute)..."
+swiftc -O "$SRC/mascotte/Mascotte.swift" -o "$B/Astro" 2>"$B/err" || { cat "$B/err"; say "The build failed. Nothing was installed."; exit 1; }
+swiftc -O "$SRC/rappels/rappels.swift" -o "$B/astro-rappels" 2>"$B/err" || { cat "$B/err"; say "The build failed. Nothing was installed."; exit 1; }
+clang -dynamiclib -fobjc-arc -framework Foundation -O2 -o "$B/lecture.dylib" "$SRC/lecture/lecture.m" 2>/dev/null || say "Now playing is not available on this Mac (everything else works)."
+mkdir -p "$APP/Contents/MacOS" "$R" "$DEST" "$STATE" "$WORK" "$HOME/Library/LaunchAgents"
+launchctl bootout "gui/$(id -u)/$ID" 2>/dev/null || true
+rsync -a --delete --exclude .git --exclude docs --exclude windows "$SRC/" "$DEST/"
+cp "$B/Astro" "$APP/Contents/MacOS/Astro"; cp "$B/astro-rappels" "$R/"; cp "$SRC/mascotte/Astro.icns" "$R/"; touch "$R/astro-notch"
+[[ -f "$B/lecture.dylib" ]] && cp "$B/lecture.dylib" "$SRC/lecture/lecture.pl" "$R/"
+cat > "$APP/Contents/Info.plist" <<PL
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+	<key>CFBundleName</key><string>Astro</string>
+	<key>CFBundleIdentifier</key><string>$ID</string>
+	<key>CFBundleExecutable</key><string>Astro</string>
+	<key>CFBundleIconFile</key><string>Astro</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>0.3</string>
+	<key>LSMinimumSystemVersion</key><string>14.0</string>
+	<key>LSUIElement</key><true/>
+	<key>NSAppleEventsUsageDescription</key><string>Astro shows what is playing (Spotify, Music) and pauses or skips when you ask.</string>
+	<key>NSRemindersFullAccessUsageDescription</key><string>Astro shows your reminders as tasks, and ticks a reminder when you mark its task as done. It never deletes one.</string>
+	<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+</dict></plist>
+PL
+codesign --force --deep --sign - "$APP" 2>/dev/null
+cat > "$PLIST" <<PL
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+	<key>Label</key><string>$ID</string>
+	<key>ProgramArguments</key><array><string>$APP/Contents/MacOS/Astro</string><string>$NODE</string><string>$DEST/duet.mjs</string><string>$PORT</string><string>--auto</string></array>
+	<key>EnvironmentVariables</key><dict>
+		<key>PATH</key><string>$HOME/.local/bin:${NODE:h}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+		<key>DUET_PORT</key><string>$PORT</string>
+		<key>DUET_DIR</key><string>$STATE</string>
+		<key>DUET_TRAVAIL</key><string>$WORK</string>
+		<key>ASTRO_RAPPELS</key><string>$R/astro-rappels</string>
+		<key>ASTRO_LECTURE_DIR</key><string>$R</string>
+	</dict>
+	<key>RunAtLoad</key><true/>
+	<key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+	<key>ProcessType</key><string>Interactive</string>
+	<key>StandardOutPath</key><string>$STATE/astro.log</string>
+	<key>StandardErrorPath</key><string>$STATE/astro.log</string>
+</dict></plist>
+PL
+plutil -lint "$PLIST" >/dev/null
+for i in 1 2 3 4 5 6; do launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null && break; sleep 1; done
+launchctl print "gui/$(id -u)/$ID" >/dev/null 2>&1 || { say "Astro is installed but did not start. Try: launchctl bootstrap gui/$(id -u) \"$PLIST\""; exit 1; }
+say "Astro is running. Look at the top of your screen."
+say "Tasks work in ~/Astro. To remove Astro: zsh \"$DEST/uninstall.sh\""

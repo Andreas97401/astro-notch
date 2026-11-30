@@ -1,0 +1,145 @@
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import crypto from "node:crypto";
+import { fileURLToPath } from "node:url";
+const DUET = process.env.DUET_URL || `http://127.0.0.1:${process.env.DUET_PORT || String(4418 + Math.max(0, (process.getuid?.() ?? 501) - 501))}`;
+const evenement = process.argv[2] || "";
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+const appel = (chemin, corps, ms) => fetch(DUET + chemin, { method: corps ? "POST" : "GET", headers: { "content-type": "application/json", "x-duet": "1" }, body: corps ? JSON.stringify(corps) : void 0, signal: AbortSignal.timeout(ms) });
+export function empreinte(outil, entree) {
+  const stable = (v) => Array.isArray(v) ? v.map(stable) : v && typeof v === "object" ? Object.keys(v).sort().reduce((a, k) => (a[k] = stable(v[k]), a), {}) : v;
+  try {
+    return crypto.createHash("sha256").update(JSON.stringify([String(outil || ""), stable(entree || {})])).digest("hex").slice(0, 24);
+  } catch {
+    return null;
+  }
+}
+function titreChat() {
+  const hote = process.env.CLAUDE_CODE_HOST_SESSION_ID || "";
+  if (!/^local_[\w-]+$/.test(hote)) return "";
+  const base = path.join(os.homedir(), "Library/Application Support/Claude/claude-code-sessions");
+  try {
+    for (const a of fs.readdirSync(base)) for (const b of fs.readdirSync(path.join(base, a))) {
+      const f = path.join(base, a, b, hote + ".json");
+      if (fs.existsSync(f)) return String(JSON.parse(fs.readFileSync(f, "utf8")).title || "").slice(0, 80);
+    }
+  } catch {
+  }
+  return "";
+}
+export function recapFin(p) {
+  let texte = typeof p?.last_assistant_message === "string" ? p.last_assistant_message : "";
+  if (!texte && p?.transcript_path) try {
+    const f = String(p.transcript_path), taille = fs.statSync(f).size, fd = fs.openSync(f, "r"), n = Math.min(taille, 4e5), buf = Buffer.alloc(n);
+    fs.readSync(fd, buf, 0, n, taille - n);
+    fs.closeSync(fd);
+    for (const ligne of buf.toString("utf8").split("\n").reverse()) {
+      let o;
+      try {
+        o = JSON.parse(ligne);
+      } catch {
+        continue;
+      }
+      if (o?.type !== "assistant") continue;
+      const c = o.message?.content;
+      const t = Array.isArray(c) ? c.filter((x) => x?.type === "text").map((x) => x.text).join("\n") : typeof c === "string" ? c : "";
+      if (t.trim()) {
+        texte = t;
+        break;
+      }
+    }
+  } catch {
+  }
+  const propre = texte.replace(/```[\s\S]*?```/g, " ").replace(/^\s*\|.*$/gm, " ").replace(/[#*_`>|]/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\s+/g, " ").trim();
+  if (!propre) return "";
+  const phrase = (propre.match(/^.{20,}?[.!?](\s|$)/) || [propre])[0].trim();
+  return phrase.length > 140 ? phrase.slice(0, 137).trimEnd() + "…" : phrase;
+}
+export function decision(d, entree) {
+  if (d.statut === "allow") return { behavior: "allow", updatedInput: entree };
+  if (d.statut === "reponse" && d.reponses) return { behavior: "allow", updatedInput: { ...entree, answers: d.reponses } };
+  if (d.statut === "deny") return { behavior: "deny", message: d.message ? `From the Astro island: ${d.message}` : "The user denied this from the Astro island." };
+  return null;
+}
+const sortie = (dec) => JSON.stringify({ hookSpecificOutput: { hookEventName: "PermissionRequest", decision: dec } });
+async function principal() {
+  let p;
+  try {
+    p = JSON.parse(fs.readFileSync(0, "utf8") || "{}");
+  } catch {
+    return;
+  }
+  const session = String(p.session_id || "").slice(0, 80);
+  if (evenement === "PermissionRequest") {
+    if (process.env.CLAUDE_CODE_SESSION_ATTENDED !== "1") return;
+    const entree = p.tool_input || {};
+    const hote = /^local_[\w-]+$/.test(process.env.CLAUDE_CODE_HOST_SESSION_ID || "") ? process.env.CLAUDE_CODE_HOST_SESSION_ID : "";
+    let id, statut;
+    try {
+      const r = await appel("/api/demandes", { outil: p.tool_name, input: entree, origine: "chat", session, empreinte: empreinte(p.tool_name, entree), chat: titreChat(), hote }, 800);
+      if (!r.ok) return;
+      ({ id, statut } = await r.json());
+    } catch {
+      return;
+    }
+    if (statut === "allow") return process.stdout.write(sortie(decision({ statut }, entree)));
+    const fin = Date.now() + 29 * 60 * 1e3;
+    while (Date.now() < fin) {
+      await attendre(500);
+      let d;
+      try {
+        const r = await appel(`/api/demandes/${id}`, null, 1500);
+        if (!r.ok) return;
+        d = await r.json();
+      } catch {
+        continue;
+      }
+      const dec = decision(d, entree);
+      if (dec) return process.stdout.write(sortie(dec));
+      if (d.statut !== "attente") return;
+    }
+    return;
+  }
+  if (evenement === "UserPromptSubmit" && /\[duet:[a-f0-9]{12}\]/.test(String(p.prompt || ""))) {
+    try {
+      await appel("/api/chat/debut", { session, prompt: String(p.prompt).slice(-200), transcript: p.transcript_path }, 800);
+    } catch {
+    }
+  }
+  if (evenement === "Stop") {
+    try {
+      await appel("/api/chat/fin", { session, transcript: p.transcript_path }, 1500);
+    } catch {
+    }
+  }
+  if (process.env.CLAUDE_CODE_SESSION_ATTENDED === "1" && ["UserPromptSubmit", "PostToolUse", "PostToolUseFailure", "Stop"].includes(evenement)) {
+    const corps = { session, hote: /^local_[\w-]+$/.test(process.env.CLAUDE_CODE_HOST_SESSION_ID || "") ? process.env.CLAUDE_CODE_HOST_SESSION_ID : "", fin: evenement === "Stop", outil: evenement.startsWith("PostToolUse") ? String(p.tool_name || "").slice(0, 40) : "", dossier: path.basename(String(p.cwd || "")) };
+    if (evenement !== "Stop") corps.titre = titreChat();
+    if (evenement === "Stop") {
+      const r = recapFin(p);
+      if (r) corps.recap = r;
+    }
+    if (evenement === "UserPromptSubmit") corps.debut = true;
+    try {
+      await appel("/api/chats", corps, 400);
+    } catch {
+    }
+  }
+  if (["PostToolUse", "PostToolUseFailure", "PermissionDenied", "Stop", "UserPromptSubmit"].includes(evenement)) {
+    const tout = evenement === "Stop" || evenement === "UserPromptSubmit";
+    try {
+      await appel("/api/demandes/resolu", { session, empreinte: tout ? null : empreinte(p.tool_name, p.tool_input), outil: p.tool_name }, 500);
+    } catch {
+    }
+  }
+}
+const memeFichier = () => {
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+};
+if (memeFichier()) principal().catch(() => {
+}).finally(() => process.exit(0));
