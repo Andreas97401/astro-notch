@@ -11722,6 +11722,33 @@ body.accord .demande .diff span {
   width: 13px;
   height: 13px;
 }
+@media (prefers-reduced-motion: reduce) {
+  .tu-barre i.on::after {
+    transform: scaleX(1);
+  }
+  #tuto .s-vole {
+    transform: translateX(163px);
+  }
+  #tuto .s-carte {
+    transform: translateY(52px);
+    opacity: 1;
+  }
+  #tuto .s-carte em,
+  #tuto .s-carte u {
+    display: none;
+  }
+  #tuto .s-fen code.ok {
+    visibility: hidden;
+  }
+  #tuto .s-onde,
+  #tuto .s-fete,
+  #tuto .s-etoiles {
+    display: none;
+  }
+  #tuto .s-ch .c2 em i {
+    width: 62% !important;
+  }
+}
 </style>
 <script>window.__gen = 0;
 {
