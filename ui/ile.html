@@ -3556,6 +3556,33 @@ body.banniere #corps > :not(#banniere) {
 #banniere {
   position: relative;
 }
+.ban-plus.maj-dispo::after {
+  content: "";
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px #0b0c10;
+}
+.pt.bleu {
+  background: var(--accent) !important;
+}
+.maj-tourne {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .2);
+  border-top-color: #fff;
+  animation: majTourne .9s linear infinite;
+}
+@keyframes majTourne {
+  to {
+    transform: rotate(360deg);
+  }
+}
 .ban-plus {
   position: absolute;
   right: 0;
@@ -5653,6 +5680,118 @@ body.intro #intro::after {
   background: rgba(255, 255, 255, .1);
   box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .4), inset 0 0 0 1px rgba(255, 255, 255, .12);
   color: #fff;
+}
+.tu-plein > div {
+  display: grid;
+  gap: 10px;
+}
+.dg-p {
+  margin: -4px 0 2px;
+  font-size: 12.5px;
+  color: rgba(235, 235, 245, .66);
+}
+.t-acces {
+  margin: 14px 2px 6px;
+  font: 600 13px Poppins, system-ui;
+}
+#accesReg {
+  margin-bottom: 14px;
+}
+.dg.dg-option > i {
+  background: none;
+  border: 2px solid rgba(255, 255, 255, .28);
+}
+.tu-plein {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+.dg-titre {
+  font: 600 20px/1.2 Poppins, system-ui;
+  letter-spacing: -.02em;
+}
+.dg-l {
+  display: grid;
+  gap: 5px;
+}
+.dg {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 5px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .045);
+}
+.dg > i {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 700 13px system-ui;
+  font-style: normal;
+  background: rgba(255, 255, 255, .1);
+  color: #fff;
+}
+.dg > i svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: #05210f;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dg.dg-ok > i {
+  background: #30D158;
+}
+.dg.dg-non > i {
+  background: #FFB455;
+  color: #2a1700;
+}
+.dg.dg-attente > i {
+  background: none;
+  border: 2px solid rgba(255, 255, 255, .2);
+  border-top-color: #fff;
+  animation: majTourne .9s linear infinite;
+}
+.dg.dg-vide {
+  opacity: .5;
+}
+.dg > div {
+  flex: 1;
+  min-width: 0;
+}
+.dg b {
+  display: block;
+  font: 600 13px/1.3 Poppins, system-ui;
+}
+.dg span {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: rgba(235, 235, 245, .66);
+}
+.dg em {
+  display: flex;
+  gap: 6px;
+  flex: none;
+  font-style: normal;
+}
+.dg .btn {
+  min-height: 30px;
+  padding: 5px 13px;
+  font-size: 12px;
+  margin: 0;
+}
+body.tuto-seul .tu-barre,
+body.tuto-seul .tu-num {
+  visibility: hidden;
 }
 .tu-bas {
   display: flex;
@@ -8199,12 +8338,15 @@ body.tuto #ile {
 @keyframes twCarte {
   0%, 12% {
     transform: none;
+    opacity: 1;
   }
   22%, 45% {
     transform: translateX(79px);
+    opacity: 1;
   }
   58%, 92% {
     transform: translateX(158px);
+    opacity: 1;
   }
   97%, 100% {
     transform: translateX(158px);
@@ -9415,7 +9557,7 @@ function rendre() {
   if (!dem.length) vueDemandes = false;
   const cls = [annonceChat && !ouvert && !dem.length ? "annonce" : "", ouvert && banniere && !modeAccord ? "banniere" : "", finiRecent ? "fini-recent" : "", ouvert ? "ouvert" : peek || Date.now() < peekAuto ? "peek" : "", w ? "travail" : "", dem.length ? "alerte" : "", ouvert && modeAccord ? "accord" : "", !ouvert && fermetureAccord ? sortieAccord : "", ouvert && modeAccord && dem.some((d) => d.questions || d.plan != null) ? "choix" : "", ouvert && !banniere && !modeAccord && vue === "chats" ? "vue-chats" : "", ouvert && !banniere && !modeAccord && vue === "shelf" ? "vue-shelf" : "", ouvert && modeReponse && !modeAccord ? "reponse" : "", ouvert && !modeAccord && (etat.propositions || []).length ? "propos" : ""];
   ["fete", "repos", "geste"].forEach((k) => document.body.classList.contains(k) && cls.push(k));
-  for (const k of ["vers-home", "depot", "depot-dessus", "depot-msg", "depot-post", "intro", "intro-sort", "tuto", "fiche-ouverte", "edition-tache", "infini-vert", "calibrage"]) if (document.body.classList.contains(k)) cls.push(k);
+  for (const k of ["vers-home", "depot", "depot-dessus", "depot-msg", "depot-post", "intro", "intro-sort", "tuto", "fiche-ouverte", "edition-tache", "infini-vert", "calibrage", "tuto-seul"]) if (document.body.classList.contains(k)) cls.push(k);
   const nouv = cls.filter(Boolean).join(" ");
   if (document.body.className !== nouv) document.body.className = nouv;
   const pts = $("etatMini").querySelectorAll(".pilule i"), mot = $("etatMini").querySelector("span");
@@ -9460,6 +9602,7 @@ function rendre() {
   rendreMusique();
   suivreRaccourcis();
   suivreTete();
+  suivreMaj();
   if (ouvert) {
     $("bnTodo").textContent = todo.length + doing.length + done.length;
     $("bnTodo").classList.toggle("zero", !(todo.length + doing.length + done.length));
@@ -11727,7 +11870,7 @@ function demanderUsage() {
   fetch("/api/usage", { method: "POST" }).catch(() => {
   });
 }
-let reg = { sons: true, volume: 0.4, passeAuto: false, isoler: false, parallele: 3, inscrireAuto: false, runDans: "fond", tete: false, teteVoix: false, teteSeuils: { nod: 6, shake: 9 }, heuresCalmes: true, clavierDemandes: true, regule: true, reunion: true, listes: [] }, listesDispo = [], dossierGit = false;
+let reg = { sons: true, volume: 0.4, passeAuto: false, isoler: false, parallele: 3, inscrireAuto: false, runDans: "fond", majAuto: true, tete: false, teteVoix: false, teteSeuils: { nod: 6, shake: 9 }, heuresCalmes: true, clavierDemandes: true, regule: true, reunion: true, listes: [] }, listesDispo = [], dossierGit = false;
 let outilRappels = true;
 async function chargerReglages() {
   let ok = false;
@@ -11767,12 +11910,12 @@ function rendreReglages() {
       <button class="ligne-r" data-bascule="clavierDemandes"><span class="r-ico"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg></span><div><b>Answer from the keyboard</b><span>⌃⌥Y allows, ⌃⌥N denies, ⌃⌥O opens the chat. Only while a request is waiting</span></div>${ok(reg.clavierDemandes !== false)}</button>
       <div class="ligne-r"><span class="r-ico">${icoTete}</span><div><b>Answer with your head</b><span>AirPods only. Nod to allow, shake to deny, tilt to pick an answer. A nod opens a finished chat</span></div>${reg.tete ? `<select id="teteForce" aria-label="How hard you nod">${[["douce", "Gentle"], ["normale", "Normal"], ["franche", "Firm"]].map(([v, l]) => `<option value="${v}" ${forceTete() === v ? "selected" : ""}>${l}</option>`).join("")}</select>` : ""}<button class="btn gris" data-cal="lancer">${reg.tete ? "Calibrate again" : "Set up"}</button>${reg.tete ? `<button class="bascule-tete" data-bascule="tete" aria-label="Turn off head gestures">${ok(true)}</button>` : ""}</div>
       ${reg.tete ? `<button class="ligne-r" data-bascule="teteVoix"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M5 10v4h3l4 3.5v-11L8 10z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5"/></svg></span><div><b>Read requests in my AirPods</b><span>So you can answer without looking. Never during a call</span></div>${ok(reg.teteVoix === true)}</button>` : ""}</section>
-    <section class="lignes">${(() => {
+    <p class="t-acces">Access</p><div class="dg-l" id="accesReg">${lignesAcces().map(ligneDg).join("")}</div>${ligneMaj()}<section class="lignes">${(() => {
     const h = etat.hooks;
     const bon = h?.ok && !(h.manquants || []).length || h?.repare;
     return `<div class="ligne-r etat-cc"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><div><b><i class="pt ${!h ? "" : bon ? "vert" : "rouge"}"></i>Claude Code connection</b><span>${!h ? "Not checked yet" : bon ? `Connected: requests and chats from every Claude Code chat reach Astro${h.repare ? ". Hooks were missing and have been put back" : ""}` : `Not connected${h.erreur ? `: ${esc(h.erreur)}` : h.manquants?.length ? `: missing ${esc(h.manquants.join(", "))}` : ""}`}</span></div><button class="btn gris" id="verifierHooks">Check again</button></div>`;
   })()}</section>
-    <section class="lignes"><button class="ligne-r" id="rejouerTuto"><span class="r-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10.5 9v6l4.5-3z"/></svg></span><div><b>Replay the tour</b><span>The short walkthrough shown the first time Astro opens</span></div><span class="q-lib" style="color:var(--accent)">Play</span></button></section>
+    <section class="lignes"><button class="ligne-r" id="ouvrirDiag"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M4 12h3.5l2-5 4 10 2-5H20"/></svg></span><div><b>Check-up</b><span>What works, what is missing, and a button to fix it</span></div><span class="q-lib" style="color:#8CBEFF">Run</span></button><button class="ligne-r" id="rejouerTuto"><span class="r-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10.5 9v6l4.5-3z"/></svg></span><div><b>Replay the tour</b><span>The short walkthrough shown the first time Astro opens</span></div><span class="q-lib" style="color:var(--accent)">Play</span></button></section>
     <section class="lignes"><button class="ligne-r quitter" id="quitter" aria-label="Quit Astro" aria-describedby="quitterDesc"><span class="r-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v7"/><path d="M7.5 7a7 7 0 1 0 9 0"/></svg></span><div><b>Quit Astro</b><span id="quitterDesc">${enCoursN() ? `${enCoursN()} task${enCoursN() > 1 ? "s" : ""} running will stop. ` : ""}Open Astro from Applications to start it again</span></div><span class="q-lib">Quit</span></button></section></div>`;
   $("v-reglages").querySelectorAll("[data-bascule]").forEach((b) => {
     b.setAttribute("role", "switch");
@@ -11780,6 +11923,7 @@ function rendreReglages() {
     b.setAttribute("aria-label", b.querySelector("b")?.textContent || "");
   });
   $("v-reglages").querySelectorAll("[data-liste]").forEach((b) => b.setAttribute("aria-pressed", b.classList.contains("on")));
+  suivreAcces();
   $("parallele")?.setAttribute("aria-label", "Tasks at once");
   $("volume")?.setAttribute("aria-label", "Volume");
   requestAnimationFrame(taille);
@@ -11795,11 +11939,59 @@ document.addEventListener("click", (e) => {
   const bs = e.target.closest("[data-bascule]");
   if (bs) {
     const k = bs.dataset.bascule;
-    sauver({ [k]: ["regule", "reunion", "clavierDemandes", "halo"].includes(k) ? reg[k] === false : !reg[k] });
+    sauver({ [k]: ["regule", "reunion", "clavierDemandes", "halo", "majAuto"].includes(k) ? reg[k] === false : !reg[k] });
     son("clic");
   }
 });
 $("v-reglages").addEventListener("scroll", (e) => e.currentTarget.classList.toggle("defile", e.currentTarget.scrollTop > 4), { passive: true });
+const TEXTE_MAJ = (m) => m.statut === "dev" ? "Development copy: it follows the project folder" : m.erreur && m.statut !== "ajour" ? m.erreur : m.statut === "disponible" ? `Version ${m.disponible} is ready. You have ${m.version}${m.notes?.length ? `. New: ${m.notes.join(", ")}` : ""}` : m.statut === "telecharge" ? `Downloading version ${m.disponible}` : m.statut === "installe" ? "Installing. Astro comes back by itself in about a minute" : m.statut === "ajour" ? `Astro is up to date (version ${m.version})` : `Version ${m.version || ""}`;
+function ligneMaj() {
+  const m = etat.maj;
+  if (!m) return "";
+  const occupe = ["telecharge", "installe"].includes(m.statut);
+  return `<section class="lignes"><div class="ligne-r" id="ligneMaj"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/></svg></span><div><b>${m.statut === "disponible" ? '<i class="pt bleu"></i>' : ""}Updates</b><span id="majTexte">${esc(TEXTE_MAJ(m))}</span></div>${m.statut === "dev" ? "" : occupe ? '<span class="maj-tourne" aria-label="Updating"></span>' : m.statut === "disponible" ? '<button class="btn vert" data-maj="installer">Update now</button>' : '<button class="btn gris" data-maj="verifier">Check now</button>'}</div>
+    ${m.statut === "dev" ? "" : `<button class="ligne-r" data-bascule="majAuto"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10 21h4"/></svg></span><div><b>Tell me about new versions</b><span>Astro looks at its GitHub page every 6 hours. Nothing installs without your click</span></div><span class="interrupteur ${reg.majAuto !== false ? "on" : ""}" aria-hidden="true"><i></i></span></button>`}</section>`;
+}
+let majCle = "";
+function suivreMaj() {
+  const m = etat.maj;
+  if (!m) return;
+  $("ongReglages").classList.toggle("maj-dispo", m.statut === "disponible");
+  const cle = JSON.stringify(m);
+  if (cle === majCle) return;
+  majCle = cle;
+  if ($("ligneMaj") && vue === "reglages") rendreReglages();
+  try {
+    const vuV = localStorage.getItem("astro-version");
+    if (m.version && vuV !== m.version) {
+      if (vuV) toast(`Astro is now version ${m.version}`);
+      localStorage.setItem("astro-version", m.version);
+    }
+    if (m.statut === "disponible" && reg.majAuto !== false && localStorage.getItem("astro-maj-vue") !== m.disponible && !demandes().length && !introEnCours) {
+      localStorage.setItem("astro-maj-vue", m.disponible);
+      annonceFile.push({ session: "maj", maj: true, fin: Date.now(), titre: `Astro ${m.disponible} is ready`, recap: m.notes?.length ? m.notes.join(", ") : "Click to update" });
+      son("fini");
+      if (!annonceChat) montrerAnnonce();
+    }
+  } catch {
+  }
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-maj]");
+  if (!b) return;
+  e.stopPropagation();
+  if (b.disabled) return;
+  b.disabled = true;
+  son("clic");
+  if (b.dataset.maj === "verifier") b.textContent = "Checking…";
+  const [code, j] = await poster(`/api/maj/${b.dataset.maj}`, {});
+  if (code >= 400 || !code) {
+    toast(j?.erreur || "Could not reach Astro");
+    son("refuse");
+  }
+  await lire(true);
+  rendreReglages();
+});
 const enCoursN = () => cartes().filter((c) => c.colonne === "doing").length + (etat.taches || []).filter((t) => t.statut === "queued").length;
 document.addEventListener("click", (e) => {
   const b = e.target.closest("#quitter");
@@ -11810,7 +12002,7 @@ document.addEventListener("click", (e) => {
     b.dataset.arme = Date.now();
     lib.textContent = "Click again to quit";
     const n = enCoursN();
-    b.querySelector("div span").textContent = (n ? `${n} task${n > 1 ? "s" : ""} running will stop. ` : "") + "Open Astro from Applications to start it again";
+    b.querySelector("#quitterDesc").textContent = (n ? `${n} task${n > 1 ? "s" : ""} running will stop. ` : "") + "Open Astro from Applications to start it again";
     son("clic");
     setTimeout(() => {
       if (b.isConnected) {
@@ -11824,6 +12016,11 @@ document.addEventListener("click", (e) => {
   natif({ type: "quitter" });
 });
 document.addEventListener("click", (e) => {
+  if (e.target.closest("#ouvrirDiag")) {
+    son("clic");
+    window.rejouerTuto(true);
+    return;
+  }
   if (e.target.closest("#rejouerTuto")) {
     son("clic");
     window.rejouerTuto();
@@ -11883,15 +12080,20 @@ let TUTO = [
   },
   {
     t: "You're all set",
-    p: "macOS now asks if Astro can read your Reminders. Say yes and they show up in To do. Settings, behind <kbd>•••</kbd>, has the rest. Have fun!",
+    p: "Type a task or drag a reminder to Running. If something is missing later, open Settings behind <kbd>•••</kbd> and run the check-up again.",
     v: () => `<div class="tw-encoche"><i></i></div><div class="tw-poussiere fete">${"<i></i>".repeat(9)}</div><div class="tw-masc tw-danse">${MASC_INTRO}</div><div class="tw-touches"><span><kbd>⌃⌥D</kbd>open</span><span><kbd>⌃⌥Y</kbd>allow</span><span><kbd>⌃⌥N</kbd>deny</span></div>`
   }
 ];
 function rendreTuto(sens = 1) {
   const e = TUTO[tutoI], der = tutoI === TUTO.length - 1;
   $("tuto").innerHTML = `<div class="tu-haut"><div class="tu-barre" role="progressbar" aria-valuemin="1" aria-valuemax="${TUTO.length}" aria-valuenow="${tutoI + 1}" aria-label="Step ${tutoI + 1} of ${TUTO.length}">${TUTO.map((_, i) => `<i class="${i < tutoI ? "fait" : i === tutoI ? "on" : ""}"></i>`).join("")}</div><button class="tu-passer" data-tu="passer">Skip</button></div>
-    <div class="tu-corps ${sens < 0 ? "arriere" : ""}"><div class="tu-visu">${e.v()}</div><div class="tu-txt"><b>${e.t}</b><p>${e.p}</p></div></div>
-    <div class="tu-bas"><span class="tu-num">${tutoI + 1} / ${TUTO.length}</span><div>${tutoI ? '<button class="btn gris" data-tu="retour">Back</button>' : ""}<button class="btn vert" data-tu="suite">${der ? "Start using Astro" : "Next"}</button></div></div>`;
+    ${e.plein ? `<div class="tu-plein">${e.v()}</div>` : `<div class="tu-corps ${sens < 0 ? "arriere" : ""}"><div class="tu-visu">${e.v()}</div><div class="tu-txt"><b>${e.t}</b><p>${e.p}</p></div></div>`}
+    <div class="tu-bas"><span class="tu-num">${tutoI + 1} / ${TUTO.length}</span><div>${tutoI && !tutoSeul ? '<button class="btn gris" data-tu="retour">Back</button>' : ""}<button class="btn vert" data-tu="suite">${tutoSeul ? "Done" : der ? "Start using Astro" : "Next"}</button></div></div>`;
+  document.body.classList.toggle("tuto-seul", tutoSeul);
+  if (e.plein) {
+    suivreDiag();
+    suivreAcces();
+  }
 }
 async function fermerIntro() {
   document.body.classList.add("intro-sort");
@@ -11906,22 +12108,172 @@ async function fermerIntro() {
   taille();
 }
 const CMD_CLAUDE = { win32: "irm https://claude.ai/install.ps1 | iex", autre: "curl -fsSL https://claude.ai/install.sh | bash" };
-let cliInfo = null, cliSuivi = 0;
-const ETAPE_CLI = {
-  t: "One last thing: Claude Code",
-  p: "Astro works with Claude Code, and it isn't on this computer yet (neither the Claude app nor the terminal version). Press Install for me: a window opens, installs it, then asks you to sign in. If you'd rather use the Claude app, install it from claude.ai/download and skip this step.",
-  v: () => `<div class="tw-encoche"><i></i></div><div class="tw-term"><div class="tw-term-barre"><i></i><i></i><i></i></div><code id="cliCmd">${esc(CMD_CLAUDE[cliInfo?.plateforme === "win32" ? "win32" : "autre"])}</code><div class="tw-cli-btns"><button class="btn vert" data-cli="installer">Install for me</button><button class="btn gris" data-cli="copier">Copy</button></div><span class="tw-cli-etat" id="cliEtat"></span></div>`
+let diag = null, diagSuivi = 0, diagAttente = {}, cliSuivi = 0;
+function lignesDiag() {
+  const d = diag;
+  if (!d) return [["attente", "Checking your Mac", "This takes a few seconds", ""]];
+  const att = (k) => diagAttente[k] && Date.now() - diagAttente[k] < 10 * 6e4, b = (q2, l, vert = true) => `<button class="btn ${vert ? "vert" : "gris"}" data-diag="${q2}">${l}</button>`, plan = d.formule ? `, ${d.formule === "api" ? "API key" : d.formule[0].toUpperCase() + d.formule.slice(1) + " plan"}` : "";
+  return [
+    d.claude ? ["ok", "Claude Code", d.commande && d.app ? "Found in the Claude app and in the terminal" : d.commande ? "Found in the terminal. The Claude app is optional" : "Found in the Claude app. The terminal version is optional", ""] : att("installer") ? ["attente", "Claude Code", "Finish the installation in the window that opened", b("installer", "Open again", false)] : ["non", "Claude Code", d.app ? "The Claude app is here, but its Code tab was never opened" : "Not on this Mac yet. Astro needs it to work", (d.app ? b("app", "Open Code tab", false) : b("telecharger", "Get the app", false)) + b("installer", "Install for me")],
+    !d.claude ? ["vide", "Signed in for tasks", "Comes after Claude Code", ""] : d.connecte ? ["ok", "Signed in for tasks", `Tasks can run on their own${plan}`, ""] : att("connexion") ? ["attente", "Signed in for tasks", "Finish signing in, in the window that opened", b("connexion", "Open again", false)] : ["non", "Signed in for tasks", d.claude === "app" ? "The app has its own sign-in. Tasks need this one, once" : "Needed once, so tasks can run on their own", b("connexion", "Sign in")],
+    d.hooks.ok ? ["ok", "Requests in the notch", "Every Claude Code chat can ask you here", ""] : !d.claude && !d.app ? ["vide", "Requests in the notch", "Comes after Claude Code", ""] : ["non", "Requests in the notch", d.hooks.erreur || "Not connected yet", b("verifier", "Check again", false)],
+    d.dossier.ok ? ["ok", "Work folder", `Tasks work in ${esc(d.dossier.chemin)}`, ""] : ["non", "Work folder", `Astro cannot write in ${esc(d.dossier.chemin)}`, ""]
+  ];
+}
+const bilanDiag = () => {
+  const d = diag;
+  return !d ? "" : !d.claude && !d.app ? "Astro opens, but needs Claude Code to be useful" : !d.claude ? "Almost there: one step left for Claude Code" : !d.connecte ? "Requests and chats work. Sign in to run tasks" : !d.hooks.ok ? "Tasks work. Requests still need a fix" : "Everything works. You are ready";
 };
-async function lancerTuto() {
-  try {
-    cliInfo = await (await fetch("/api/claude-cli")).json();
-  } catch {
-    cliInfo = null;
+const htmlDiag = () => `<b class="dg-titre">${diag ? bilanDiag() : "Checking your Mac"}</b><div class="dg-l">${lignesDiag().map(ligneDg).join("")}</div>`;
+const ligneDg = ([e, t, p, bt]) => `<div class="dg dg-${e}"><i aria-hidden="true">${e === "ok" ? '<svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-8.5"/></svg>' : e === "non" ? "!" : ""}</i><div><b>${t}</b><span>${p}</span></div>${bt ? `<em>${bt}</em>` : ""}</div>`;
+const ETAPE_CONTROLE = { plein: true, v: () => `<div id="diag">${htmlDiag()}</div>` };
+let acces = null, accesDem = {}, accesSuivi = 0;
+const ACCES = [
+  ["rappels", "Apple Reminders", "Your reminders become tasks, and Astro ticks them when done", "Privacy_Reminders"],
+  ["navigateur", "Your browser", "Finds open videos by their tab titles. Never reads your pages", "Privacy_Automation"],
+  ["tete", "AirPods movements", "Nod to allow, shake to deny. Only read while a request is on screen", "Privacy_Motion"]
+];
+function lignesAcces() {
+  return ACCES.map(([k, t, p]) => {
+    const e = k === "tete" && acces?.[k] === "demander" && Date.now() - teteSans < 15e3 ? "sans" : acces?.[k], b = (q2, l, vert = true) => `<button class="btn ${vert ? "vert" : "gris"}" data-acces="${k}" data-q="${q2}">${l}</button>`, n = acces?.nomNavigateur, dem = accesDem[k] && Date.now() - accesDem[k] < 6e4;
+    return !e ? ["attente", t, p, ""] : e === "ok" ? ["ok", t, p, ""] : e === "refuse" ? ["non", t, "Refused. Turn Astro on in System Settings", b("ouvrir", "Open Settings")] : e === "ferme" ? ["option", t, "Open Chrome, Safari, Brave or Edge first", ""] : e === "sans" ? ["option", t, "Put your AirPods in first", b("demander", "Try again", false)] : dem ? ["attente", t, "Answer the macOS window", b("demander", "Ask again", false)] : ["option", k === "navigateur" && n ? `Your browser (${esc(n)})` : t, p, b("demander", "Allow")];
+  });
+}
+const htmlAcces = () => {
+  const n = acces ? ACCES.filter(([k]) => acces[k] === "ok").length : 0;
+  return `<b class="dg-titre">${n === ACCES.length ? "All set. Astro has what it asked for" : "What Astro can use"}</b><p class="dg-p">All optional, one by one. You can change your mind in Settings.</p><div class="dg-l">${lignesAcces().map(ligneDg).join("")}</div>`;
+};
+const ETAPE_ACCES = { plein: true, v: () => `<div id="acces">${htmlAcces()}</div>` };
+let teteSans = 0;
+window.acces = (o) => {
+  if (o.tete === "sans") {
+    teteSans = Date.now();
+    delete accesDem.tete;
   }
-  TUTO = TUTO.filter((e) => e !== ETAPE_CLI);
-  if (cliInfo && !cliInfo.installe) TUTO.splice(TUTO.length - 1, 0, ETAPE_CLI);
+  acces = { ...acces, ...o };
+  for (const [k] of ACCES) if (acces[k] === "ok") delete accesDem[k];
+  const el = $("acces");
+  if (el) {
+    const h = htmlAcces();
+    if (el.dataset.h !== h) {
+      el.innerHTML = h;
+      el.dataset.h = h;
+    }
+  }
+  const r2 = $("accesReg");
+  if (r2) {
+    const h = lignesAcces().map(ligneDg).join("");
+    if (r2.dataset.h !== h) {
+      r2.innerHTML = h;
+      r2.dataset.h = h;
+    }
+  }
+};
+function suivreAcces() {
+  clearInterval(accesSuivi);
+  const ici = () => $("acces") || $("accesReg") && ouvert && vue === "reglages";
+  if (!ici()) return;
+  natif({ type: "acces" });
+  accesSuivi = setInterval(() => {
+    if (!ici()) {
+      clearInterval(accesSuivi);
+      return;
+    }
+    natif({ type: "acces" });
+  }, 2e3);
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-acces]");
+  if (!b) return;
+  e.stopPropagation();
+  son("clic");
+  const k = b.dataset.acces;
+  if (b.dataset.q === "ouvrir") fetch("/api/claude-cli/ouvrir", { method: "POST", body: JSON.stringify({ quoi: ACCES.find((a) => a[0] === k)[3] }) }).catch(() => {
+  });
+  else {
+    accesDem[k] = Date.now();
+    natif({ type: "accesDemander", quoi: k });
+    window.acces({});
+  }
+});
+async function lireDiag() {
+  let neuf = null;
+  try {
+    neuf = await (await fetch("/api/diagnostic", { cache: "no-store" })).json();
+  } catch {
+    return;
+  }
+  const avant = diag;
+  diag = neuf;
+  if (neuf.claude && diagAttente.installer) {
+    delete diagAttente.installer;
+    son("succes");
+    if (!neuf.connecte) diagAttente.connexion = Date.now();
+  }
+  if (neuf.connecte && diagAttente.connexion) {
+    delete diagAttente.connexion;
+    son("succes");
+  }
+  const el = $("diag");
+  if (el) {
+    const h = htmlDiag();
+    if (el.dataset.h !== h) {
+      el.innerHTML = h;
+      el.dataset.h = h;
+      if (!avant) geste3d(neuf.claude && neuf.connecte && neuf.hooks.ok ? "oui" : "leve");
+    }
+  }
+}
+function suivreDiag() {
+  clearInterval(diagSuivi);
+  if (!$("diag")) return;
+  lireDiag();
+  diagSuivi = setInterval(() => {
+    if (!$("diag")) {
+      clearInterval(diagSuivi);
+      return;
+    }
+    lireDiag();
+  }, 4e3);
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-diag]");
+  if (!b) return;
+  e.stopPropagation();
+  const q2 = b.dataset.diag;
+  son("clic");
+  if (q2 === "verifier") {
+    try {
+      await fetch("/api/hooks/verifier", { method: "POST" });
+    } catch {
+    }
+  } else if (q2 === "installer" || q2 === "connexion") {
+    diagAttente[q2] = Date.now();
+    try {
+      const r = await fetch(`/api/claude-cli/${q2}`, { method: "POST" });
+      if (!r.ok) throw 0;
+    } catch {
+      delete diagAttente[q2];
+      toast(q2 === "installer" ? `Run this in a terminal: ${CMD_CLAUDE.autre}` : "Run claude in a terminal to sign in");
+    }
+  } else await fetch("/api/claude-cli/ouvrir", { method: "POST", body: JSON.stringify({ quoi: q2 === "reglagesRappels" ? "rappels" : q2 }) }).catch(() => {
+  });
+  const el = $("diag");
+  if (el) {
+    el.dataset.h = "";
+  }
+  lireDiag();
+});
+let tutoSeul = false;
+async function lancerTuto(seul = false) {
+  diag = null;
+  diagAttente = {};
+  TUTO = TUTO.filter((e) => e !== ETAPE_CONTROLE && e !== ETAPE_ACCES);
+  TUTO.splice(1, 0, ETAPE_CONTROLE);
+  TUTO.splice(TUTO.length - 1, 0, ETAPE_ACCES);
   introEnCours = true;
-  tutoI = 0;
+  tutoI = seul ? 1 : 0;
+  tutoSeul = !!seul;
   rendreTuto();
   document.body.classList.add("tuto");
   requestAnimationFrame(taille);
@@ -11932,7 +12284,7 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-tu]");
   if (!b) return;
   e.stopPropagation();
-  if (b.dataset.tu === "suite" && tutoI < TUTO.length - 1) {
+  if (b.dataset.tu === "suite" && tutoI < TUTO.length - 1 && !tutoSeul) {
     tutoI++;
     rendreTuto(1);
     son("respondfuturistic2");
@@ -11953,7 +12305,6 @@ document.addEventListener("click", async (e) => {
   }
   sauver({ tutoVu: true });
   await fermerIntro();
-  natif({ type: "demanderRappels" });
 });
 document.addEventListener("keydown", (e) => {
   if (!document.body.classList.contains("tuto")) return;
@@ -11965,10 +12316,10 @@ document.addEventListener("keydown", (e) => {
     b.click();
   }
 });
-window.rejouerTuto = () => {
+window.rejouerTuto = (seul = false) => {
   if (!introEnCours) {
     window.basculer(false);
-    setTimeout(lancerTuto, 450);
+    setTimeout(() => lancerTuto(seul), 450);
   }
 };
 (async function intro() {
@@ -11999,7 +12350,6 @@ window.rejouerTuto = () => {
     await pause(60);
     return lancerTuto();
   }
-  natif({ type: "demanderRappels" });
   await fermerIntro();
 })();
 function relayerEffets() {
@@ -12057,9 +12407,6 @@ function toast(t) {
   for (const id of ["bnTodo", "bnChats", "vieNb", "toiNb"]) if ($(id)) obs.observe($(id), { childList: true, characterData: true, subtree: true });
 }
 window.__duetVivant = true;
-setTimeout(() => {
-  if (reg.tutoVu && !introEnCours) natif({ type: "demanderRappels" });
-}, 25e3);
 setInterval(() => {
   const b = document.body.classList;
   b.toggle("repos", !b.contains("ouvert") && !b.contains("peek") && !b.contains("banniere") && !b.contains("travail") && !b.contains("alerte") && Date.now() - (derniereSourisM || 0) > 2e4);
@@ -12262,7 +12609,7 @@ function montrerAnnonce() {
   const autres = annonceFile.length;
   const d = annonceChat.fin - (+annonceChat.debut || annonceChat.fin), duree = d > 6e4 ? Math.round(d / 6e4) + " min" : d > 0 ? Math.max(1, Math.round(d / 1e3)) + " s" : "";
   $("annonceT").textContent = annonceChat.titre || annonceChat.dossier || "Claude chat";
-  $("annonceM").textContent = duree ? "Done · " + duree : "Done";
+  $("annonceM").textContent = annonceChat.maj ? "Update" : duree ? "Done · " + duree : "Done";
   $("annonceR").textContent = annonceChat.recap || (annonceChat.outils ? annonceChat.outils + " actions, nothing left waiting on you" : "Nothing left waiting on you");
   $("annonceN").textContent = autres ? "+" + autres : "";
   const an = $("annonce");
@@ -12302,6 +12649,15 @@ function rangerAnnonce(parClic) {
 }
 let annonceClicJusqua = 0;
 function ouvrirChatAnnonce() {
+  if (annonceChat?.maj) {
+    rangerAnnonce(true);
+    setTimeout(() => {
+      window.basculer(true, false);
+      $("ongReglages").click();
+      requestAnimationFrame(() => $("ligneMaj")?.scrollIntoView({ block: "center" }));
+    }, 700);
+    return;
+  }
   const h = annonceChat?.hote;
   if (h) fetch("/api/chats/ouvrir", { method: "POST", body: JSON.stringify({ hote: h }) }).catch(() => {
   });

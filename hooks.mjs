@@ -2,11 +2,16 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 export const EVENEMENTS = { PermissionRequest: 1800, PostToolUse: 5, PostToolUseFailure: 5, PermissionDenied: 5, Stop: 5, UserPromptSubmit: 5 };
-export function verifierHooks({ fichier = path.join(os.homedir(), ".claude/settings.json"), script, reparer = true } = {}) {
+export function verifierHooks({ fichier = path.join(os.homedir(), ".claude/settings.json"), script, reparer = true, creer = false } = {}) {
   let brut;
   try {
     brut = fs.readFileSync(fichier, "utf8");
-  } catch {
+  } catch (e) {
+    if (creer && reparer && e.code === "ENOENT") {
+      fs.mkdirSync(path.dirname(fichier), { recursive: true });
+      fs.writeFileSync(fichier, "{}\n", { flag: "wx" });
+      return verifierHooks({ fichier, script, reparer });
+    }
     return { ok: false, erreur: "~/.claude/settings.json not found. Open Claude Code once, then press Check again" };
   }
   let s;

@@ -238,7 +238,7 @@ final class Tete: NSObject, CMHeadphoneMotionManagerDelegate {
         vu = Date()
         let a = CMHeadphoneMotionManager.authorizationStatus()
         if a == .denied || a == .restricted { etat("refuse"); return }
-        if m.isDeviceMotionActive { return }
+        if m.isDeviceMotionActive { if garde != nil { return }; m.stopDeviceMotionUpdates() }
         guard m.isDeviceMotionAvailable else { etat("indisponible"); return }
         m.startDeviceMotionUpdates(to: .main) { [weak self] d, err in
             guard let self else { return }
@@ -250,6 +250,13 @@ final class Tete: NSObject, CMHeadphoneMotionManagerDelegate {
         }
         etat("attente")
         garde = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in if let s = self, Date().timeIntervalSince(s.vu) > 12 { s.arreter() } }
+    }
+
+    func demander() {
+        guard m.isDeviceMotionAvailable else { envoyer?("window.acces && window.acces({tete:'sans'})"); return }
+        if m.isDeviceMotionActive { return }
+        m.startDeviceMotionUpdates(to: .main) { _, _ in }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in if let s = self, s.garde == nil, s.m.isDeviceMotionActive { s.m.stopDeviceMotionUpdates() } }
     }
     func arreter() { garde?.invalidate(); garde = nil; if m.isDeviceMotionActive { m.stopDeviceMotionUpdates() }; tampon = []; etat("arret") }
     func headphoneMotionManagerDidConnect(_ manager: CMHeadphoneMotionManager) { etat("connecte") }
@@ -267,6 +274,30 @@ final class Appli: NSObject, NSApplicationDelegate {
     var minuteurEcran: Timer?
     var echecsServeur = 0
     let magasin = EKEventStore()
+
+    let NAVIGATEURS = [("com.google.Chrome", "Chrome"), ("com.apple.Safari", "Safari"), ("com.brave.Browser", "Brave"), ("com.microsoft.edgemac", "Edge")]
+    func navigateurOuvert() -> (String, String)? { NAVIGATEURS.first { !NSRunningApplication.runningApplications(withBundleIdentifier: $0.0).isEmpty } }
+    func automatisation(_ id: String, demander: Bool) -> String {
+        var cible = AEAddressDesc(); let d = id.data(using: .utf8)!
+        let e = d.withUnsafeBytes { AECreateDesc(typeApplicationBundleID, $0.baseAddress, d.count, &cible) }; guard e == noErr else { return "ferme" }
+        defer { AEDisposeDesc(&cible) }
+        let r = AEDeterminePermissionToAutomateTarget(&cible, typeWildCard, typeWildCard, demander)
+        return r == noErr ? "ok" : r == OSStatus(errAEEventNotPermitted) ? "refuse" : r == OSStatus(procNotFound) ? "ferme" : "demander"
+    }
+    func direAcces() {
+        let r = EKEventStore.authorizationStatus(for: .reminder), m = CMHeadphoneMotionManager.authorizationStatus(), n = navigateurOuvert()
+        DispatchQueue.global().async { [weak self] in
+            guard let self else { return }
+            let nav = n.map { self.automatisation($0.0, demander: false) } ?? "ferme"
+            let js = "window.acces && window.acces({rappels:'\(r == .fullAccess ? "ok" : r == .notDetermined ? "demander" : "refuse")',tete:'\(m == .authorized ? "ok" : m == .notDetermined ? "demander" : "refuse")',navigateur:'\(nav)',nomNavigateur:'\(n?.1 ?? "")'})"
+            DispatchQueue.main.async { self.ile.web.evaluateJavaScript(js, completionHandler: nil) }
+        }
+    }
+    func demanderAcces(_ quoi: String) {
+        if quoi == "rappels" { rappelsDemandes = false; demanderRappels() }
+        else if quoi == "tete" { tete.demander() }
+        else if quoi == "navigateur", let n = navigateurOuvert() { DispatchQueue.global().async { [weak self] in _ = self?.automatisation(n.0, demander: true); DispatchQueue.main.async { self?.direAcces() } } }
+    }
     let voix = AVSpeechSynthesizer()
 
     func parler(_ t: String) {
@@ -325,6 +356,10 @@ final class Appli: NSObject, NSApplicationDelegate {
                 self.voix.stopSpeaking(at: .immediate)
             } else if o["type"] as? String == "tete" {
                 self.tete.ecouter(o["on"] as? Bool ?? false)
+            } else if o["type"] as? String == "acces" {
+                self.direAcces()
+            } else if o["type"] as? String == "accesDemander" {
+                self.demanderAcces(o["quoi"] as? String ?? "")
             } else if o["type"] as? String == "demanderRappels" {
                 self.demanderRappels()
             } else if o["type"] as? String == "raccourcisDemande" {

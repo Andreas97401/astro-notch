@@ -17,13 +17,19 @@ PLIST="$HOME/Library/LaunchAgents/$ID.plist"
 PORT=$((4418 + $(id -u) - 501)); (( PORT >= 4418 )) || PORT=4418
 if [[ -d "$APP" && ! -f "$R/astro-notch" ]]; then say "Another app named Astro is already in ~/Applications. Nothing was changed."; exit 1; fi
 B="$(mktemp -d)"; trap 'rm -rf "$B"' EXIT
+# the native parts are rebuilt only when they changed: a rebuilt app is a new app for macOS, which asks for Reminders again
+NATIVE="$(cat "$SRC/mascotte/Mascotte.swift" "$SRC/mascotte/Astro.icns" "$SRC/rappels/rappels.swift" "$SRC/lecture/lecture.m" "$SRC/lecture/lecture.pl" <(sed -n '/Contents\/Info.plist" <<PL/,/^PL$/p' "$SRC/install.sh") | shasum -a 256 | cut -d' ' -f1)"
+REBUILD=1; [[ -x "$APP/Contents/MacOS/Astro" && "$(cat "$STATE/native.sha" 2>/dev/null)" == "$NATIVE" ]] && codesign --verify "$APP" 2>/dev/null && REBUILD=0
+if (( REBUILD )); then
 say "Building Astro (about a minute)..."
 swiftc -O "$SRC/mascotte/Mascotte.swift" -o "$B/Astro" 2>"$B/err" || { cat "$B/err"; say "The build failed. Nothing was installed."; exit 1; }
 swiftc -O "$SRC/rappels/rappels.swift" -o "$B/astro-rappels" 2>"$B/err" || { cat "$B/err"; say "The build failed. Nothing was installed."; exit 1; }
 clang -dynamiclib -fobjc-arc -framework Foundation -O2 -o "$B/lecture.dylib" "$SRC/lecture/lecture.m" 2>/dev/null || say "Now playing is not available on this Mac (everything else works)."
+fi
 mkdir -p "$APP/Contents/MacOS" "$R" "$DEST" "$STATE" "$WORK" "$HOME/Library/LaunchAgents"
 launchctl bootout "gui/$(id -u)/$ID" 2>/dev/null || true
-rsync -a --delete --exclude .git --exclude docs --exclude windows "$SRC/" "$DEST/"
+rsync -ac --delete --exclude .git --exclude docs --exclude windows "$SRC/" "$DEST/"
+if (( REBUILD )); then
 cp "$B/Astro" "$APP/Contents/MacOS/Astro"; cp "$B/astro-rappels" "$R/"; cp "$SRC/mascotte/Astro.icns" "$R/"; touch "$R/astro-notch"
 [[ -f "$B/lecture.dylib" ]] && cp "$B/lecture.dylib" "$SRC/lecture/lecture.pl" "$R/"
 cat > "$APP/Contents/Info.plist" <<PL
@@ -45,6 +51,8 @@ cat > "$APP/Contents/Info.plist" <<PL
 </dict></plist>
 PL
 codesign --force --deep --sign - "$APP" 2>/dev/null
+print -r -- "$NATIVE" > "$STATE/native.sha"
+fi
 cat > "$PLIST" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

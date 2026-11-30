@@ -117,7 +117,7 @@ export function creerTaches({ racine, claude, lire, ecrire, lancer = spawn, apre
     if (t.reprend) args.push("--resume", t.reprend);
     const env = { ...process.env, ASTRO_SESSION: "1" };
     delete env.CLAUDE_CODE_SESSION_ATTENDED;
-    const p = lancer(claude, args, { cwd: t.cwd || racine, env });
+    const p = lancer(typeof claude === "function" ? claude() : claude, args, { cwd: t.cwd || racine, env });
     enCours.set(id, p);
     maj(id, (x) => {
       x.statut = "running";

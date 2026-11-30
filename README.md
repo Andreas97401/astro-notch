@@ -65,19 +65,23 @@ What you last played, with its cover. Pause, skip 15 seconds or jump anywhere. S
 Astro is built on your Mac, from this code.
 
 1. Install [Node.js](https://nodejs.org) and Apple's command line tools (`xcode-select --install`).
-2. Open the [Claude app](https://claude.ai/download) (Code tab) or [Claude Code](https://code.claude.com/docs/en/setup) once and sign in.
+2. Have the [Claude app](https://claude.ai/download) or [Claude Code](https://code.claude.com/docs/en/setup). Neither yet? Astro can install Claude Code for you.
 3. Run:
 
 ```bash
 git clone https://github.com/Andreas97401/astro-notch.git && cd astro-notch && zsh install.sh
 ```
 
-The tour takes a minute, then macOS asks for access to Reminders. Say no and everything else still works.
+On the first launch Astro checks your Mac, shows what is missing with a button to fix it, then asks for each access one by one. You can run the check-up again in Settings.
 
-| You have | What works |
-|---|---|
-| The Claude app, or Claude Code in the terminal | Requests, chats, reminders and tasks |
-| Neither | Your reminders show up, and Astro offers to install Claude Code when you press Run |
+| You have | Requests and chats | Tasks |
+|---|---|---|
+| Claude app only | Yes, for chats in its Code tab | After one sign-in in the browser: the app's own sign-in does not cover them |
+| Claude Code in the terminal only | Yes | Yes, once signed in |
+| Both | Yes | Yes |
+| Neither | No | Astro offers to install Claude Code |
+
+You do not need to create a project, a folder or an environment: tasks work in `~/Astro`, which Astro creates. You do need a Claude plan that includes Claude Code, or an API key.
 
 | Shortcut | Action |
 |---|---|
@@ -86,7 +90,7 @@ The tour takes a minute, then macOS asks for access to Reminders. Say no and eve
 
 ## Private by design
 
-Astro is a small server on `127.0.0.1` and a native window. No account and no telemetry. Your reminders are read on your Mac; they go to Claude when you run a task, or when you ask it to propose some. Astro ticks a reminder when you mark its task as done, and never deletes one.
+Astro is a small server on `127.0.0.1` and a native window. No account and no telemetry. Every 6 hours it reads one small file on this page to see if there is a new version (you can turn that off in Settings). Your reminders are read on your Mac; they go to Claude when you run a task, or when you ask it to propose some. Astro ticks a reminder when you mark its task as done, and never deletes one.
 
 ## FAQ
 
@@ -100,7 +104,7 @@ Astro is a small server on `127.0.0.1` and a native window. No account and no te
 
 **No notch?** Astro shows as a small floating island at the top of the screen.
 
-**Update?** `git pull && zsh install.sh` in the folder you cloned. Your tasks and settings stay.
+**Update?** Astro tells you when a new version is out. Open Settings and press **Update now**: nothing installs without your click, and your tasks and settings stay.
 
 **Uninstall?** `zsh uninstall.sh` in the same folder. It removes Astro and its hooks from Claude Code, and leaves your `~/Astro` folder.
 

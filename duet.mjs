@@ -15,6 +15,7 @@ const lienPropre = () => null, idPost = () => null, lirePost = async () => {
   throw new Error("not available");
 }, enregistrerPost = lirePost;
 import { ajouter as ajouterShelf, retirer as retirerShelf, pourPage, faireApercu, fichierApercu, nettoyer as nettoyerShelf } from "./shelf.mjs";
+import { versionLocale, chercher as chercherMaj, telecharger as telechargerMaj, installer as installerMaj } from "./maj.mjs";
 import { teteAutorisee, SEUILS } from "./ui/tete.mjs";
 import { lire as lireMusique, piloter as piloterMusique, onglets as ongletsMusique } from "./musique.mjs";
 const ICI = path.dirname(fileURLToPath(import.meta.url));
@@ -37,6 +38,7 @@ const REGLAGES_DEFAUT = {
   parallele: 3,
   inscrireAuto: false,
   runDans: "fond",
+  majAuto: true,
   tete: false,
   teteVoix: false,
   teteSeuils: { ...SEUILS },
@@ -73,6 +75,41 @@ export function questionsDe(i) {
     multiple: q.multiSelect === true,
     options: (Array.isArray(q.options) ? q.options : []).map((o) => typeof o === "string" ? { label: o } : { label: String(o?.label || ""), description: String(o?.description || "") }).filter((o) => o.label.trim()).slice(0, 12).map((o) => ({ label: o.label.trim().slice(0, 200), description: (o.description || "").slice(0, 300) }))
   }));
+}
+const appClaude = () => ["/Applications/Claude.app", path.join(os.homedir(), "Applications/Claude.app")].some((f) => fs.existsSync(f));
+export async function diagnostic({ claude = trouverClaude(), app = appClaude(), script, executer } = {}) {
+  const exe = executer || ((f, a) => new Promise((ok) => execFile(f, a, { timeout: 15e3, env: { ...process.env, CLAUDECODE: "", CLAUDE_CODE_ENTRYPOINT: "" } }, (e, out) => ok({ code: e ? e.code ?? 1 : 0, sortie: String(out || "") }))));
+  let connecte = null, formule = "";
+  if (claude) {
+    const r = await exe(claude.chemin, ["auth", "status"]);
+    try {
+      const j = JSON.parse(r.sortie.slice(r.sortie.indexOf("{")));
+      connecte = !!j.loggedIn;
+      formule = /^[a-z]{2,12}$/i.test(j.subscriptionType || "") ? j.subscriptionType : j.authMethod === "api_key" ? "api" : "";
+    } catch {
+      connecte = r.code === 0 ? null : false;
+    }
+  }
+  let rappels = "absent";
+  const outil = outilRappels();
+  if (fs.existsSync(outil)) {
+    const r = await exe(outil, ["status"]);
+    rappels = /granted/.test(r.sortie) ? "ok" : /notDetermined/.test(r.sortie) ? "demander" : "refuse";
+  }
+  let hooks = { ok: false };
+  try {
+    hooks = verifierHooks({ script, creer: !!claude || app });
+  } catch (e) {
+    hooks = { ok: false, erreur: String(e.message).slice(0, 160) };
+  }
+  let dossier = true;
+  try {
+    fs.mkdirSync(RACINE, { recursive: true });
+    fs.accessSync(RACINE, fs.constants.W_OK);
+  } catch {
+    dossier = false;
+  }
+  return { app, commande: claude?.source === "commande" || claude?.source === "reglage", claude: claude?.source || null, connecte, formule, rappels, hooks: { ok: !!hooks.ok, erreur: hooks.erreur || null }, dossier: { ok: dossier, chemin: RACINE.replace(os.homedir(), "~") } };
 }
 export const reglages = (e) => ({ ...REGLAGES_DEFAUT, ...Object.fromEntries(Object.entries(e?.reglages || {}).filter(([k]) => k in REGLAGES_DEFAUT)) });
 const jourLocal = () => new Intl.DateTimeFormat("en-CA", { timeZone: void 0 }).format(/* @__PURE__ */ new Date());
@@ -365,7 +402,17 @@ function serveur(port) {
       }
     }, 9e4);
   }
-  const taches = creerTaches({ racine: RACINE, claude: binClaude(), lire: lireEtat, ecrire: ecrireEtat, apresMaj, duetUrl: `http://127.0.0.1:${port}`, surUsage: noterUsage, parallele: () => reglages(lireEtat()).parallele });
+  const taches = creerTaches({
+    racine: RACINE,
+    claude: binClaude,
+    /* cherché à chaque tâche : installé ou mis à jour après le démarrage, il était introuvable (30/11) */
+    lire: lireEtat,
+    ecrire: ecrireEtat,
+    apresMaj,
+    duetUrl: `http://127.0.0.1:${port}`,
+    surUsage: noterUsage,
+    parallele: () => reglages(lireEtat()).parallele
+  });
   const creditRestant = (e) => {
     const u = e.usage, now = Date.now() / 1e3, r = (w) => w && (!w.reset || w.reset > now) ? 1 - w.util : null;
     const v = [r(u?.cinq), r(u?.semaine)].filter((x) => x !== null);
@@ -436,6 +483,45 @@ function serveur(port) {
     for (const [k, c] of chats) if (Date.now() - c.maj > 10 * 6e4) chats.delete(k);
     return [...chats.values()].sort((a, b) => b.maj - a.maj);
   };
+  const locale = versionLocale(ICI), maj = locale ? { statut: "inconnu", version: locale.version } : { statut: "dev" };
+  const verifierMaj = async () => {
+    if (!locale || DEMO || ["telecharge", "installe"].includes(maj.statut)) return maj;
+    try {
+      const n = await chercherMaj(locale);
+      Object.assign(maj, n ? { statut: "disponible", disponible: n.version, notes: n.notes, erreur: null } : { statut: "ajour", disponible: null, notes: [], erreur: null }, { vu: (/* @__PURE__ */ new Date()).toISOString() });
+    } catch (err) {
+      if (maj.statut !== "disponible") maj.statut = "erreur";
+      maj.erreur = `Could not check: ${String(err.message).slice(0, 120)}`;
+    }
+    return maj;
+  };
+  const majSiVoulu = () => {
+    if (reglages(lireEtat()).majAuto !== false) verifierMaj();
+  };
+  if (locale && !DEMO) {
+    setTimeout(majSiVoulu, 2e4);
+    setInterval(majSiVoulu, 6 * 36e5);
+  }
+  const mettreAJour = async () => {
+    if (!locale || DEMO) return { code: 409, erreur: "This copy of Astro updates from its project folder" };
+    const e = lireEtat();
+    if ((e.taches || []).some((t) => /running|queued/.test(t.statut)) || (e.demandes || []).some((d) => d.statut === "attente")) return { code: 409, erreur: "Finish the running tasks and answer the waiting request first" };
+    if (["telecharge", "installe"].includes(maj.statut)) return { code: 202 };
+    if (maj.statut !== "disponible") await verifierMaj();
+    if (!maj.disponible) return { code: 409, erreur: maj.erreur || "Astro is up to date" };
+    maj.statut = "telecharge";
+    maj.erreur = null;
+    const echec = (m) => {
+      maj.statut = "disponible";
+      maj.erreur = `The update did not install, nothing changed: ${String(m).slice(0, 160)}`;
+    };
+    telechargerMaj(locale, maj.disponible).then((src) => {
+      maj.statut = "installe";
+      console.log((/* @__PURE__ */ new Date()).toISOString(), "mise à jour", maj.version, "->", maj.disponible);
+      installerMaj(src, path.join(DIR, "update.log"), { surEchec: echec });
+    }).catch((err) => echec(err.message));
+    return { code: 202 };
+  };
   let synchroEnCours = false, rappelsLus = false, essaisRappels = 0;
   const synchroRappels = async () => {
     if (DEMO || synchroEnCours) return;
@@ -464,7 +550,7 @@ function serveur(port) {
   const garderHooks = () => {
     if (DEMO) return;
     try {
-      const r = verifierHooks({ script: path.join(ICI, "hook-accord.mjs") });
+      const r = verifierHooks({ script: path.join(ICI, "hook-accord.mjs"), creer: !!trouverClaude() || appClaude() });
       if (r.repare) console.log((/* @__PURE__ */ new Date()).toISOString(), "hooks remis :", r.manquants.join(", "));
       patcher((e) => {
         e.hooks = { ...r, vu: (/* @__PURE__ */ new Date()).toISOString() };
@@ -659,7 +745,7 @@ function serveur(port) {
       if (req.method === "GET" && req.url === "/api/etat") {
         const e = lireEtat();
         const regl = (e.demandes || []).filter((d) => d.statut !== "attente").slice(0, 5);
-        return json(200, { ...e, shelf: pourPage(e.shelf), cartes: (e.cartes || []).map((c) => c.colonne === "archive" ? { id: c.id, colonne: c.colonne, titre: c.titre } : c), demandes: [...(e.demandes || []).filter((d) => d.statut === "attente"), ...regl], chats: chatsVivants(), chatsFinis: chatsFinis.filter((c) => Date.now() - c.fin < 10 * 6e4), confiance: [...confiance].map(([session, v]) => ({ session, ...v })), demo: DEMO, versionUi: versionUi() });
+        return json(200, { ...e, maj, shelf: pourPage(e.shelf), cartes: (e.cartes || []).map((c) => c.colonne === "archive" ? { id: c.id, colonne: c.colonne, titre: c.titre } : c), demandes: [...(e.demandes || []).filter((d) => d.statut === "attente"), ...regl], chats: chatsVivants(), chatsFinis: chatsFinis.filter((c) => Date.now() - c.fin < 10 * 6e4), confiance: [...confiance].map(([session, v]) => ({ session, ...v })), demo: DEMO, versionUi: versionUi() });
       }
       if (req.method === "POST" && req.url === "/api/passe") {
         passe().catch(() => {
@@ -762,6 +848,12 @@ function serveur(port) {
       if (req.method === "GET" && req.url === "/api/claude-cli") {
         const t = trouverClaude();
         return json(200, { installe: !!t, source: t?.source || null, plateforme: process.platform });
+      }
+      if (req.method === "GET" && req.url === "/api/diagnostic") return json(200, await diagnostic({ script: path.join(ICI, "hook-accord.mjs"), ...DEMO ? { claude: null, app: true } : {} }));
+      if (req.method === "POST" && req.url === "/api/claude-cli/ouvrir") {
+        execFile("/usr/bin/open", [{ app: "claude://code/new", telecharger: "https://claude.ai/download", ...Object.fromEntries(["Privacy_Reminders", "Privacy_Automation", "Privacy_Motion"].map((k) => [k, `x-apple.systempreferences:com.apple.preference.security?${k}`])) }[(await corpsJson(req)).quoi] || "https://claude.ai/download"], () => {
+        });
+        return json(200, { ok: true });
       }
       if (req.method === "POST" && req.url === "/api/claude-cli/connexion") {
         const f = path.join(DIR, "connecter-claude.command");
@@ -987,6 +1079,11 @@ echo "Sign in to Claude, then come back to Astro and press Run."
         }
         fs.appendFileSync(f, JSON.stringify(b).slice(0, 2e4) + "\n");
         return json(200, { ok: true });
+      }
+      if (req.method === "POST" && req.url === "/api/maj/verifier") return json(200, await verifierMaj());
+      if (req.method === "POST" && req.url === "/api/maj/installer") {
+        const r = await mettreAJour();
+        return json(r.code, r.erreur ? { erreur: r.erreur } : maj);
       }
       if (req.method === "GET" && req.url === "/tete.mjs") return envoyer(path.join(ICI, "ui/tete.mjs"), "text/javascript; charset=utf-8");
       if (req.method === "GET" && req.url === "/api/musique") return json(200, await lireMusique() || {});
