@@ -17,7 +17,7 @@ const lienPropre = () => null, idPost = () => null, lirePost = async () => {
 }, enregistrerPost = lirePost;
 import { ajouter as ajouterShelf, retirer as retirerShelf, pourPage, faireApercu, fichierApercu, nettoyer as nettoyerShelf } from "./shelf.mjs";
 import { versionLocale, chercher as chercherMaj, telecharger as telechargerMaj, installer as installerMaj } from "./maj.mjs";
-import { teteAutorisee, SEUILS } from "./ui/tete.mjs";
+import { teteAutorisee, SEUILS, phraseDe } from "./ui/tete.mjs";
 import { lire as lireMusique, piloter as piloterMusique, onglets as ongletsMusique } from "./musique.mjs";
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const RACINE = process.env.DUET_TRAVAIL || path.resolve(ICI, "../..");
@@ -1047,6 +1047,7 @@ echo "Sign in to Claude in the browser page that opens, then come back to Astro.
           if (!d.questions.length) return json(400, { erreur: "questions" });
           d.resume = d.questions[0].question.slice(0, 220);
         }
+        Object.assign(d, phraseDe(b.outil, i));
         d.tete = teteAutorisee(b.outil, i);
         if (outil === "ExitPlanMode") {
           d.plan = String(i.plan || "").slice(0, 2e4);

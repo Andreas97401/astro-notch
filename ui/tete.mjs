@@ -182,3 +182,47 @@ export function teteAutorisee(outil, input = {}) {
     return !!s && (SIMPLE.test(s.split(/\s+/)[0]) || GIT.test(s) || TESTS.test(s));
   });
 }
+const POS = String.raw`(?:^|[;&|({]\s*|\$\(\s*|\x60\s*|\b(?:sudo|xargs|do|then|else|exec|time|nohup|env)\s+(?:-\S+\s+)*)`, cmd = (mots, f = "") => new RegExp(POS + "(?:" + mots + ")" + String.raw`(?=\s|$)`, f);
+const RISQUES = [
+  [cmd("sudo|doas"), "Runs as administrator"],
+  [cmd("rm|rmdir|unlink|shred|trash"), "Deletes something"],
+  [/\bfind\b[^;|]*(-delete|-exec\s+rm)|\bgit\s+(clean|reset\s+--hard|checkout\s+--|restore|branch\s+-D|stash\s+drop)|\bfs\.rm(Sync)?\(|\bunlink(Sync)?\(|shutil\.rmtree|\bos\.remove|\bDROP\s+(TABLE|DATABASE)|\bDELETE\s+FROM/i, "Deletes or discards something"],
+  [/\bgit\s+push\b|\b(npm|yarn|pnpm)\s+publish|\bgh\s+(release|pr|repo)\s+(create|merge|delete|edit)|\bvercel\b[^;|]*(--prod|deploy)|\bnetlify\s+deploy|\bkubectl\s+(apply|delete)|\bterraform\s+(apply|destroy)/, "Publishes"],
+  [/(curl|wget)[^;|]*\|\s*(ba|z|)sh\b|\beval\s+"?\$\(/, "Runs code from the internet"],
+  [cmd("ssh|scp|sftp"), "Talks to another computer"],
+  [/\brsync\b[^;|]*[\w.-]+@[\w.-]+:|\bcurl\b[^;|]*(\s-d\s|--data|\s-F\s|--form|\s-T\s|-X\s*(POST|PUT|DELETE|PATCH))/, "Sends something out"],
+  [/(?:^|[;&|({]\s*)(brew|npm|pnpm|yarn|pip3?|gem|cargo)\s+(install|i|add|uninstall|remove)\b/, "Installs software"],
+  [cmd("pkill|killall|launchctl|shutdown|reboot|chmod|chown|diskutil|crontab"), "Changes your system"],
+  [/\bkill\s+-9|\bdefaults\s+write/, "Changes your system"],
+  [/\bsecurity\s+(find|add|delete|unlock|dump)-|\.ssh\/|\.aws\/|id_rsa|\.env\b|credentials?\b/i, "Touches secrets"]
+];
+const unLigne = (t, n) => String(t || "").replace(/\s+/g, " ").trim().slice(0, n);
+const court = (chemin) => String(chemin || "").split("/").slice(-2).join("/");
+export function phraseDe(outil, i = {}) {
+  const o = String(outil || ""), nu = o.replace(/^mcp__[^_]+__/, "").replace(/[_-]+/g, " ").trim();
+  if (o === "Bash") {
+    const c = unLigne(String(i.command || "").replace(/\\\n/g, " ").replace(/\n+/g, " ; "), 2e4), r = RISQUES.find(([re]) => re.test(c));
+    let ligne = c;
+    while (/^(cd\s+("[^"$`]*"|'[^']*'|[^\s;&|$`]+)|[A-Za-z_]\w*=("[^"$`]*"|'[^']*'|[^\s;&|$`"']*))\s*(;|&&)\s*\S/.test(ligne)) ligne = ligne.replace(/^.*?(;|&&)\s*/, "");
+    if (r) {
+      const k = c.search(r[0]) + (c.slice(c.search(r[0])).match(/^[;&|({$`\s]*/)?.[0].length || 0);
+      ligne = (k > 12 ? "… " : "") + c.slice(Math.max(0, k > 12 ? k : 0), (k > 12 ? k : 0) + 150).trim();
+    }
+    return { phrase: unLigne(i.description, 110) || "Run a command", ligne: ligne.slice(0, 160), risque: r ? r[1] : null, entier: String(i.command || "").slice(0, 4e3) };
+  }
+  if (/^(Edit|MultiEdit|NotebookEdit)$/.test(o)) return { phrase: "Edit " + court(i.file_path || i.notebook_path), ligne: "", risque: null };
+  if (o === "Write") return { phrase: "Write " + court(i.file_path), ligne: "", risque: null };
+  if (/^(Read|Glob|Grep|LS)$/.test(o)) return { phrase: o === "Read" ? "Read " + court(i.file_path) : "Search your files", ligne: unLigne(o === "Read" ? "" : i.pattern || i.path, 120), risque: null };
+  if (o === "WebFetch") {
+    let h = "";
+    try {
+      h = new URL(i.url).host.replace(/^www\./, "");
+    } catch {
+    }
+    return { phrase: h ? "Open " + h : "Open a web page", ligne: unLigne(i.url, 160), risque: null };
+  }
+  if (o === "WebSearch") return { phrase: "Search the web", ligne: unLigne(i.query, 120), risque: null };
+  const v = i.description || i.title || i.subject || i.query || i.url || i.text || i.file_path || "";
+  const b = JSON.stringify(i);
+  return { phrase: nu ? nu[0].toUpperCase() + nu.slice(1) : "Use a tool", ligne: unLigne(v || (b === "{}" ? "" : b), 140), risque: /send|delete|remove|publish|post|pay|transfer|deploy|merge/i.test(nu) ? "Check before you allow" : null, entier: b === "{}" ? "" : JSON.stringify(i, null, 1).slice(0, 4e3) };
+}

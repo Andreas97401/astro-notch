@@ -1,5 +1,5 @@
 {
-  "version": "0.4.2",
+  "version": "0.4.3",
   "depot": "Andreas97401/astro-notch",
-  "notes": ["Requests never vanish while Claude still waits", "Smoother motion everywhere", "New soft sounds", "A nod answers right away", "New animated tour"]
+  "notes": ["Requests in three clear lines", "Risky commands say so", "The notch opens at its final size"]
 }

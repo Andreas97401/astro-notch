@@ -11247,7 +11247,7 @@ body.repli:not(.ouvert) #corps {
 .demande {
   isolation: isolate;
 }
-body.accord #corps {
+body.accord.serre #corps {
   transition:
     opacity .3s ease .09s,
     transform .5s cubic-bezier(.22, 1, .36, 1) .04s,
@@ -11654,6 +11654,73 @@ body.annonce:not(.ouvert) #annonce.part {
 }
 #avMini[data-etat=working] .astro .outils {
   opacity: 0 !important;
+}
+.demande .t b {
+  font-size: 14px;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.demande .t .bi-t b {
+  display: inline-block;
+}
+.demande .t code,
+body.accord .demande .t code {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-height: none;
+  font-size: 11px;
+  color: rgba(235, 235, 245, .5);
+  margin-top: 4px;
+}
+.demande .t code.tout,
+body.accord .demande .t code.tout {
+  white-space: pre-wrap;
+  overflow-y: auto;
+  max-height: 200px;
+  text-overflow: clip;
+  color: rgba(235, 235, 245, .75);
+}
+.demande .diff span,
+body.accord .demande .diff span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-height: none;
+}
+.dem-risque {
+  display: inline-flex;
+  margin-top: 5px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #FFD9A0;
+  background: rgba(255, 159, 10, .2);
+}
+.dem-det {
+  display: block;
+  border: 0;
+  background: none;
+  padding: 5px 0 0;
+  font: 500 11.5px Poppins, system-ui;
+  color: #8CBEFF;
+  cursor: pointer;
+}
+.dem-det:hover {
+  color: #fff;
+}
+.source-d .tete-l {
+  margin: 0 0 0 2px;
+  display: inline-flex;
+  animation: biFond .4s ease both;
+}
+.source-d .tete-l svg {
+  width: 13px;
+  height: 13px;
 }
 </style>
 <script>window.__gen = 0;
@@ -12182,7 +12249,33 @@ document.addEventListener("mouseup", () => setTimeout(() => {
 }, 0), true);
 const choixQ = {}, autreQ = {}, retourPlan = {}, vuA = {}, retourCarte = {};
 let affichees = [], verrouJusqua = 0;
-const sourceDem = (d, infini) => d.origine === "chat" || d.carte ? `<div class="source-d"><span class="anim-d"><i></i><i></i><i></i></span>${esc(d.chat || d.titre?.split(" wants")[0] || "Claude")}${infini && d.origine === "chat" && d.session ? `<button class="toujours" data-infini="${d.id}" title="Auto-allow every tool in this chat, commands and file edits included, until you turn it off or Astro quits. Questions and plans still ask you.">∞ Always allow this chat</button>` : ""}</div>` : "";
+const sourceDem = (d, infini) => d.origine === "chat" || d.carte ? `<div class="source-d"><span class="anim-d"><i></i><i></i><i></i></span>${esc(d.chat || d.titre?.split(" wants")[0] || "Claude")}${infini && teteLisible() ? `<span class="tete-l" title="Nod to allow, shake to deny">${icoTete}</span>` : ""}${infini && d.origine === "chat" && d.session ? `<button class="toujours" data-infini="${d.id}" title="Auto-allow every tool in this chat, commands and file edits included, until you turn it off or Astro quits. Questions and plans still ask you.">∞ Always allow this chat</button>` : ""}</div>` : "";
+const detOuverts = /* @__PURE__ */ new Set();
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-detail]");
+  if (!b) return;
+  e.stopPropagation();
+  const id = b.dataset.detail, t = b.closest(".t"), h0 = t.offsetHeight;
+  detOuverts.has(id) ? detOuverts.delete(id) : detOuverts.add(id);
+  son("clic");
+  appuiDem = false;
+  htmlDem = null;
+  rendreDemandes(demMontrables());
+  const t2 = document.querySelector(`.demande[data-id="${id}"] .t`), h1 = t2?.offsetHeight;
+  if (t2 && !reduireAnimations.matches) {
+    t2.style.overflow = "hidden";
+    t2.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: 380, easing: COURBE }).finished.catch(() => {
+    }).then(() => {
+      t2.style.overflow = "";
+      taille();
+    });
+  }
+  const z = parseFloat(css.getPropertyValue("--h"));
+  if (z) {
+    tailleGel = Date.now() + 400;
+    css.setProperty("--h", Math.min(innerHeight - 16, z + h1 - h0) + "px");
+  }
+}, true);
 function demandeHtml(d) {
   if (d.questions) {
     const qs = d.questions.map((q2, qi) => {
@@ -12197,7 +12290,7 @@ function demandeHtml(d) {
   if (d.plan != null) return `<div class="demande choix-d plan-d" data-id="${d.id}">${sourceDem(d)}<div class="t"><b>Plan ready for your OK</b><div class="plan-txt">${esc(d.plan)}</div>
       <textarea class="plan-retour" data-plan="${d.id}" rows="2" placeholder="What should change? Only needed for Keep planning">${esc(retourPlan[d.id] || "")}</textarea></div>
       <div class="barre-d"><button class="btn rouge" data-replan="${d.id}">Keep planning</button><button class="btn vert" data-accord="${d.id}" title="Approve plan (⌃⌥Y)">Approve plan</button></div></div>`;
-  return `<div class="demande" data-id="${d.id}">${sourceDem(d, true)}<span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><div class="t"><b>${esc(d.origine === "chat" || d.carte ? "Wants to use " + d.outil : d.titre || "Astro wants to " + d.outil)}</b><code>${esc(d.resume)}</code>${teteLisible() ? `<span class="tete-l">${icoTete}Nod to allow, shake to deny</span>` : ""}${d.apercu ? `<div class="diff">${d.apercu.retire ? `<span class="moins">− ${esc(d.apercu.retire)}</span>` : ""}${d.apercu.ajoute ? `<span class="plus">+ ${esc(d.apercu.ajoute)}</span>` : ""}</div>` : ""}</div><button class="btn rouge" data-refus="${d.id}" title="Deny (⌃⌥N)">Deny</button><button class="btn vert" data-accord="${d.id}" title="Allow (⌃⌥Y)">Allow</button></div>`;
+  return `<div class="demande" data-id="${d.id}">${sourceDem(d, true)}<span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><div class="t"><b>${esc(d.phrase || (d.origine === "chat" || d.carte ? "Wants to use " + d.outil : d.titre || "Astro wants to " + d.outil))}</b>${d.risque ? `<span class="dem-risque">${esc(d.risque)}</span>` : ""}${d.apercu ? `<div class="diff">${d.apercu.retire ? `<span class="moins">− ${esc(d.apercu.retire)}</span>` : ""}${d.apercu.ajoute ? `<span class="plus">+ ${esc(d.apercu.ajoute)}</span>` : ""}</div>` : (d.phrase ? d.ligne : d.resume) ? `<code class="${detOuverts.has(d.id) ? "tout" : ""}">${esc(detOuverts.has(d.id) ? d.entier || d.resume : d.phrase ? d.ligne : d.resume)}</code>` : ""}${d.entier && d.entier.replace(/\s+/g, " ").trim() !== String(d.ligne || "").trim() ? `<button type="button" class="dem-det" data-detail="${d.id}" aria-expanded="${detOuverts.has(d.id)}">${detOuverts.has(d.id) ? "Less" : "Show all"}</button>` : ""}</div><button class="btn rouge" data-refus="${d.id}" title="Deny (⌃⌥N)">Deny</button><button class="btn vert" data-accord="${d.id}" title="Allow (⌃⌥Y)">Allow</button></div>`;
 }
 const icoTete = '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4.6"/><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"/></svg>';
 const teteLisible = () => reg.tete === true && Date.now() - teteVue < 1500;
