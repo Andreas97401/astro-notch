@@ -7,6 +7,7 @@ import notify
 import EventKit
 import CoreAudio
 import CoreMotion
+import AVFoundation
 
 let args = CommandLine.arguments
 let NODE = args.count > 1 ? args[1] : "/usr/local/bin/node"
@@ -266,6 +267,17 @@ final class Appli: NSObject, NSApplicationDelegate {
     var minuteurEcran: Timer?
     var echecsServeur = 0
     let magasin = EKEventStore()
+    let voix = AVSpeechSynthesizer()
+
+    func parler(_ t: String) {
+        var dev = AudioDeviceID(0), n = UInt32(MemoryLayout<AudioDeviceID>.size)
+        var a = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &a, 0, nil, &n, &dev) == noErr else { return }
+        var tr: UInt32 = 0; n = UInt32(MemoryLayout<UInt32>.size); a.mSelector = kAudioDevicePropertyTransportType
+        guard AudioObjectGetPropertyData(dev, &a, 0, nil, &n, &tr) == noErr, tr == kAudioDeviceTransportTypeBluetooth || tr == kAudioDeviceTransportTypeBluetoothLE else { return }
+        voix.stopSpeaking(at: .immediate)
+        let u = AVSpeechUtterance(string: t); u.voice = AVSpeechSynthesisVoice(language: "en-US"); u.rate = 0.54; u.volume = 0.8; voix.speak(u)
+    }
     lazy var tete: Tete = { let t = Tete(); t.envoyer = { [weak self] js in self?.ile.web.evaluateJavaScript(js, completionHandler: nil) }; return t }()
     var rappelsDemandes = false
     func demanderRappels() {
@@ -307,6 +319,10 @@ final class Appli: NSObject, NSApplicationDelegate {
                 if !ouvert, c.fenetre.isKeyWindow { c.fenetre.resignKey(); if NSApp.isActive { self.derniereApp?.activate() } }
             } else if o["type"] as? String == "effets", let e = o["etat"], let j = try? JSONSerialization.data(withJSONObject: e), let js = String(data: j, encoding: .utf8) {
                 self.effets.web.evaluateJavaScript("window.etatIle && window.etatIle(\(js))", completionHandler: nil)
+            } else if o["type"] as? String == "parler", let t = o["texte"] as? String {
+                self.parler(String(t.prefix(400)))
+            } else if o["type"] as? String == "taire" {
+                self.voix.stopSpeaking(at: .immediate)
             } else if o["type"] as? String == "tete" {
                 self.tete.ecouter(o["on"] as? Bool ?? false)
             } else if o["type"] as? String == "demanderRappels" {

@@ -38,6 +38,7 @@ const REGLAGES_DEFAUT = {
   inscrireAuto: false,
   runDans: "fond",
   tete: false,
+  teteVoix: false,
   teteSeuils: { ...SEUILS },
   clavierDemandes: true,
   regule: true,
@@ -407,13 +408,13 @@ function serveur(port) {
     c.ouvrir = null;
     c.erreur = null;
     c.creditAvant = e.usage?.cinq ? { util: e.usage.cinq.util, reset: e.usage.cinq.reset } : null;
-    const isole = c.isole ?? reglages(e).isoler;
+    const isole = c.isole || reglages(e).isoler;
     if (isole && !c.copie) {
       try {
         c.copie = creerCopie(RACINE, id);
       } catch (err) {
         c.colonne = "todo";
-        c.erreur = /pas un dépôt git|not a git/i.test(String(err.message)) ? "Isolated copy needs a git repository. Turn Isolated copy off, or run git init in the work folder." : `Isolated copy failed: ${String(err.message).slice(0, 120)}`;
+        c.erreur = /pas un dépôt git|not a git/i.test(String(err.message)) ? "Working on a copy needs a git folder. Turn it off in Settings, or run git init in the work folder." : `The copy failed: ${String(err.message).slice(0, 120)}`;
         ecrireEtat(e);
         return;
       }
@@ -790,7 +791,7 @@ echo "Sign in to Claude, then come back to Astro and press Run."
           listes = await listesRappels();
         } catch {
         }
-        return json(200, { reglages: reglages(lireEtat()), listes, outilRappels: outilLa });
+        return json(200, { reglages: reglages(lireEtat()), listes, outilRappels: outilLa, git: !!racineGit(RACINE) });
       }
       if (req.method === "POST" && req.url === "/api/apercu") {
         const b = await corpsJson(req);
@@ -806,7 +807,7 @@ echo "Sign in to Claude, then come back to Astro and press Run."
         for (const k of Object.keys(REGLAGES_DEFAUT)) if (k in b && typeof b[k] === typeof REGLAGES_DEFAUT[k]) r[k] = b[k];
         {
           const b2 = r.teteSeuils || {}, ent = (v, min, max, def) => Number.isFinite(+v) ? Math.min(max, Math.max(min, +v)) : def;
-          r.teteSeuils = { nod: ent(b2.nod, 2, 25, SEUILS.nod), shake: ent(b2.shake, 3, 40, SEUILS.shake) };
+          r.teteSeuils = { nod: ent(b2.nod, 1.5, 25, SEUILS.nod), shake: ent(b2.shake, 3, 40, SEUILS.shake), ...Number.isFinite(+b2.tilt) && Math.abs(+b2.sens) === 1 ? { tilt: ent(b2.tilt, 6, 40, 14), sens: +b2.sens } : {} };
         }
         if (!OU_LANCER.includes(r.runDans)) r.runDans = "fond";
         r.parallele = Math.min(5, Math.max(1, Math.round(r.parallele) || 1));
@@ -907,7 +908,7 @@ echo "Sign in to Claude, then come back to Astro and press Run."
         const e = lireEtat();
         const d = (e.demandes || []).find((x) => x.id === de[1]);
         if (!d) return json(404, { erreur: "introuvable" });
-        if (b.par === "tete" && (!["allow", "deny"].includes(b.decision) || b.confiance || CHOIX.includes(d.outil))) return json(403, { erreur: "This one needs a click" });
+        if (b.par === "tete" && (b.confiance || d.outil === "ExitPlanMode" || (d.outil === "AskUserQuestion" ? b.decision !== "reponse" : !["allow", "deny"].includes(b.decision)))) return json(403, { erreur: "This one needs a click" });
         if (d.statut === "attente") {
           if (b.decision === "reponse") {
             const r = {};
@@ -978,6 +979,15 @@ echo "Sign in to Claude, then come back to Astro and press Run."
         fs.writeFileSync(path.join(DIR, "tete-calibrage.json"), JSON.stringify(b).slice(0, 2e6));
         return json(200, { ok: true });
       }
+      if (req.method === "POST" && req.url === "/api/tete/journal") {
+        const b = await corpsJson(req), f = path.join(DIR, "tete-journal.jsonl");
+        try {
+          if (fs.existsSync(f) && fs.statSync(f).size > 15e5) fs.renameSync(f, f + ".ancien");
+        } catch {
+        }
+        fs.appendFileSync(f, JSON.stringify(b).slice(0, 2e4) + "\n");
+        return json(200, { ok: true });
+      }
       if (req.method === "GET" && req.url === "/tete.mjs") return envoyer(path.join(ICI, "ui/tete.mjs"), "text/javascript; charset=utf-8");
       if (req.method === "GET" && req.url === "/api/musique") return json(200, await lireMusique() || {});
       if (req.method === "POST" && req.url === "/api/musique") {
@@ -1023,17 +1033,12 @@ echo "Sign in to Claude, then come back to Astro and press Run."
         ecrireEtat(e);
         return json(200, { ok: true });
       }
-      const cp = req.url.match(/^\/api\/cartes\/([a-f0-9]{12})\/(appliquer|jeter|retour|isoler)$/);
+      const cp = req.url.match(/^\/api\/cartes\/([a-f0-9]{12})\/(appliquer|jeter|retour)$/);
       if (req.method === "POST" && cp) {
         const b = await corpsJson(req);
         const e = lireEtat();
         const c = (e.cartes || []).find((x) => x.id === cp[1]);
         if (!c) return json(404, { erreur: "introuvable" });
-        if (cp[2] === "isoler") {
-          c.isole = !!b.isole;
-          ecrireEtat(e);
-          return json(200, c);
-        }
         if (cp[2] === "retour") {
           const t = String(b.texte || "").trim().slice(0, 5e4);
           if (!t) return json(400, { erreur: "retour vide" });
@@ -1108,7 +1113,7 @@ echo "Sign in to Claude, then come back to Astro and press Run."
         }
         const b = await corpsJson(req);
         const e = lireEtat();
-        if (b.colonne === "archive" && (e.cartes || []).find((x) => x.id === ca[1])?.copie) return json(409, { erreur: "Apply or Discard the isolated copy first" });
+        if (b.colonne === "archive" && (e.cartes || []).find((x) => x.id === ca[1])?.copie) return json(409, { erreur: "Apply or Discard the copy first" });
         const action = deplacer(e, ca[1], b.colonne, !!b.relancer);
         if (!action) return json(404, { erreur: "Task not found" });
         if (action === "refus") return json(409, { erreur: "This task is already done. Use Run again" });

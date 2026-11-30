@@ -54,7 +54,7 @@ Its name and a one-line summary show in the notch for five seconds. Click to ope
 
 ### Nod to allow, shake to deny
 
-With AirPods in, answer a request with your head. Astro shows the command and gives you a moment to cancel. It is off until you turn it on and calibrate it in Settings, and the movements never leave your Mac.
+With AirPods in, answer a request with your head: two small nods allow, two shakes deny, and Astro gives you a moment to cancel. Tilt to pick an answer to a question, nod to open a chat that just finished, and let Astro read requests to you if you like. It is off until you calibrate it in Settings, and the movements never leave your Mac.
 
 ### Music and videos
 
@@ -90,11 +90,11 @@ Astro is a small server on `127.0.0.1` and a native window. No account and no te
 
 ## FAQ
 
-**Can Claude act on its own?** A task works in the `~/Astro` folder. It can read and edit files and search the web. Running a command asks you first, in the notch. Turn on **Isolated copy** in Settings to review file changes before they are applied. **Allow all** covers only the requests you can see, and **∞** only the chat you chose.
+**Can Claude act on its own?** A task works in the `~/Astro` folder. It can read and edit files and search the web. Running a command asks you first, in the notch. If the folder is a git repository, **Work on a copy of my files** in Settings lets you review file changes before they are applied. **Allow all** covers only the requests you can see, and **∞** only the chat you chose.
 
 **Where do tasks run?** In the background by default, followed step by step in the notch. In Settings you can send them to a new Claude Code chat or a normal Claude chat instead: the app opens with the task typed, and you press Enter.
 
-**Can a nod accept anything?** Any Allow or Deny request, once you turn it on. Questions, plans and **∞** still need a click. A sensitive command leaves you 3 seconds to cancel instead of 1.5.
+**Can a nod accept anything?** Any Allow or Deny request, once you turn it on. Plans and **∞** still need a click, and so do questions with several answers to tick. A sensitive command leaves you 3 seconds to cancel instead of 1.5.
 
 **Does editing a task change my reminder?** No. Your reminder keeps its text.
 

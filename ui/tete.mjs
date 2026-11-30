@@ -1,5 +1,5 @@
 const VITE = 35;
-function elans(seuil) {
+function elans(seuil, vite = VITE) {
   let pts = [], cur = null, finis = [];
   const garder = () => {
     if (cur && cur.amp >= seuil) finis = [...finis, cur].slice(-8);
@@ -12,7 +12,7 @@ function elans(seuil) {
       const [t0, v0] = pts[0], dt = t - t0;
       if (dt < 0.03) return;
       const w = (v - v0) / dt;
-      if (Math.abs(w) < VITE) {
+      if (Math.abs(w) < vite) {
         garder();
         return;
       }
@@ -46,9 +46,10 @@ function elans(seuil) {
     bouge: () => !!cur
   };
 }
-export const SEUILS = { nod: 6, shake: 9 };
-export function creerDetecteur({ nod = SEUILS.nod, shake = SEUILS.shake, balancements = 3, duree = 1.7, repos = 0.25 } = {}) {
-  const P = elans(nod), Y = elans(shake);
+export const SEUILS = { nod: 3, shake: 5 };
+export const FORCES = { douce: { nod: 2, shake: 4 }, normale: { nod: 4, shake: 8 }, franche: { nod: 7, shake: 12 } };
+export function creerDetecteur({ nod = SEUILS.nod, shake = SEUILS.shake, balancements = 3, duree = 1.7, repos = 0.25, vite = null } = {}) {
+  const P = elans(nod, Math.min(VITE, vite ?? nod * 5)), Y = elans(shake, Math.min(VITE, vite ?? shake * 4));
   let yawPrec = null, tour = 0, muet = null, histo = [];
   const course = (i) => histo.length ? Math.max(...histo.map((h) => h[i])) - Math.min(...histo.map((h) => h[i])) : 0;
   return {
@@ -97,6 +98,37 @@ export function creerDetecteur({ nod = SEUILS.nod, shake = SEUILS.shake, balance
     }
   };
 }
+export function creerInclinaison({ tilt = 14, sens = 1 } = {}) {
+  let ref = null, pret = true, depuis = null;
+  return { ajouter(t, roulis) {
+    if (ref === null) ref = roulis;
+    let d = roulis - ref;
+    if (d > 180) d -= 360;
+    else if (d < -180) d += 360;
+    if (Math.abs(d) < tilt * 0.5) {
+      ref += d * 0.01;
+      pret = true;
+      depuis = null;
+      return null;
+    }
+    if (Math.abs(d) < tilt || !pret) {
+      if (Math.abs(d) < tilt) depuis = null;
+      return null;
+    }
+    if (depuis === null) depuis = t;
+    if (t - depuis < 0.15) return null;
+    pret = false;
+    return d * sens > 0 ? "droite" : "gauche";
+  } };
+}
+export function calibrerInclinaison(ech) {
+  if (!ech?.length) return null;
+  const base = ech[0][3], dev = ech.map((x) => {
+    let d = x[3] - base;
+    return d > 180 ? d - 360 : d < -180 ? d + 360 : d;
+  }), m = dev.reduce((a, b) => Math.abs(b) > Math.abs(a) ? b : a, 0);
+  return Math.abs(m) < 8 ? null : { tilt: Math.max(8, Math.min(22, Math.abs(m) * 0.55)), sens: Math.sign(m) };
+}
 export function compter(ech, opts) {
   const d = creerDetecteur(opts), r = { oui: 0, non: 0 };
   for (const [t, p, y] of ech || []) {
@@ -105,7 +137,7 @@ export function compter(ech, opts) {
   }
   return r;
 }
-export function calibrer({ calme = [], oui = [], non = [], normal = [] }) {
+export function calibrer({ calme = [], oui = [], non = [], penche = [], normal = [] }) {
   const faux = (o) => {
     const a = compter(calme, o), b = compter(normal, o);
     return a.oui + a.non + b.oui + b.non;
@@ -116,9 +148,9 @@ export function calibrer({ calme = [], oui = [], non = [], normal = [] }) {
       const o = { ...SEUILS, [cle]: v };
       if (bon(o)) ok.push(v);
     }
-    return ok.length ? ok[Math.floor(ok.length * 0.4)] : null;
+    return ok.length ? ok[Math.floor(ok.length * 0.15)] : null;
   };
-  const nod = plage("nod", 2.5, 18, (o) => {
+  const nod = plage("nod", 2, 18, (o) => {
     const c = compter(oui, o);
     return c.oui >= 1 && !c.non && !compter(normal, o).oui && !compter(calme, o).oui && !compter(non, o).oui;
   });
@@ -126,7 +158,7 @@ export function calibrer({ calme = [], oui = [], non = [], normal = [] }) {
     const c = compter(non, { ...o, nod: nod ?? SEUILS.nod });
     return c.non >= 1 && !c.oui && !compter(normal, o).non && !compter(calme, o).non && !compter(oui, o).non;
   });
-  const seuils = { nod: nod ?? SEUILS.nod, shake: shake ?? SEUILS.shake };
+  const seuils = { nod: nod ?? SEUILS.nod, shake: shake ?? SEUILS.shake, ...calibrerInclinaison(penche) || {} };
   return { ok: nod !== null && shake !== null, seuils, oui: compter(oui, seuils), non: compter(non, seuils), faux: faux(seuils), manque: [nod === null && "nod", shake === null && "shake"].filter(Boolean) };
 }
 const LECTURE = /* @__PURE__ */ new Set(["Read", "Glob", "Grep", "LS", "NotebookRead", "WebSearch", "TodoWrite"]);

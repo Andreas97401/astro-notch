@@ -640,7 +640,7 @@ body.menus .encoche-evenement {
 <body>
 <svg id="lumiere" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><filter id="flou" x="-5%" y="-200%" width="110%" height="500%"><feGaussianBlur stdDeviation="4.2"/></filter></defs><path id="filLueur" filter="url(#flou)"/><path id="fil"/></svg>
 <script>const qs = new URLSearchParams(location.search), NW = +qs.get("nw") || 200, NH = +qs.get("nh") || 32;
-const geo = { demi: (NW + 2 * 111) / 2, h: NH, r: 18, ep: 9 };
+const geo = { demi: (NW + 2 * 36) / 2, h: NH, r: 18, ep: 9 };
 const ILOT = qs.get("ilot") === "1", HAUT_ILOT = 6, DEMO = qs.has("demo");
 const reduire = matchMedia("(prefers-reduced-motion: reduce)");
 document.documentElement.style.setProperty("--nh", NH + "px");
