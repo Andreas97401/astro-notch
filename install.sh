@@ -38,6 +38,7 @@ cat > "$APP/Contents/Info.plist" <<PL
 	<key>CFBundleShortVersionString</key><string>0.3</string>
 	<key>LSMinimumSystemVersion</key><string>14.0</string>
 	<key>LSUIElement</key><true/>
+	<key>NSMotionUsageDescription</key><string>Astro can read your AirPods head movements while a request is on screen, so you can nod to allow or shake to deny. Off until you turn it on.</string>
 	<key>NSAppleEventsUsageDescription</key><string>Astro finds the video or music you have open, and plays, pauses or shows it when you ask.</string>
 	<key>NSRemindersFullAccessUsageDescription</key><string>Astro shows your reminders as tasks, and ticks a reminder when you mark its task as done. It never deletes one.</string>
 	<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>

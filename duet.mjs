@@ -9,12 +9,13 @@ import { creerTaches } from "./taches.mjs";
 import { racineGit, creerCopie, diffCopie, appliquerCopie, jeterCopie } from "./copie.mjs";
 import { verifierHooks } from "./hooks.mjs";
 import { lancerSuggestions } from "./suggerer.mjs";
-import { ajouterCarte, deplacer, suivreTaches, proposerDepuisPasse, promptCarte, rejeter, enfantsPrets, libererEnfants, modifierCarte } from "./tableau.mjs";
+import { ajouterCarte, deplacer, suivreTaches, proposerDepuisPasse, promptCarte, rejeter, enfantsPrets, libererEnfants, modifierCarte, lienClaude, OU_LANCER } from "./tableau.mjs";
 import { signauxMails, signauxFactures, signauxJour, lireReponseClaude, integrer, passeDue } from "./lib.mjs";
 const lienPropre = () => null, idPost = () => null, lirePost = async () => {
   throw new Error("not available");
 }, enregistrerPost = lirePost;
 import { ajouter as ajouterShelf, retirer as retirerShelf, pourPage, faireApercu, fichierApercu, nettoyer as nettoyerShelf } from "./shelf.mjs";
+import { teteAutorisee, SEUILS } from "./ui/tete.mjs";
 import { lire as lireMusique, piloter as piloterMusique, onglets as ongletsMusique } from "./musique.mjs";
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const RACINE = process.env.DUET_TRAVAIL || path.resolve(ICI, "../..");
@@ -35,6 +36,9 @@ const REGLAGES_DEFAUT = {
   isoler: false,
   parallele: 3,
   inscrireAuto: false,
+  runDans: "fond",
+  tete: false,
+  teteSeuils: { ...SEUILS },
   clavierDemandes: true,
   regule: true,
   reunion: true,
@@ -91,6 +95,10 @@ const ecrireEtat = (e) => {
   fs.writeFileSync(tmp, JSON.stringify(e, null, 1));
   fs.renameSync(tmp, ETAT);
 };
+if (process.env.DUET_TRAVAIL) try {
+  fs.mkdirSync(RACINE, { recursive: true });
+} catch {
+}
 function lancer(cmd2, args, entree = null, delaiMs = 12e4, cwd = RACINE) {
   return new Promise((ok, ko) => {
     const p = spawn(cmd2, args, { cwd, env: process.env });
@@ -247,19 +255,6 @@ export async function passe() {
   })();
   return enCours;
 }
-function postDuJour() {
-  try {
-    const f = path.join(DIR, "notes", `${jourLocal()}.md`);
-    const t = fs.readFileSync(f, "utf8");
-    const i = t.indexOf("## Post du jour conseillé");
-    if (i < 0) return null;
-    const lignes = t.slice(i).split("\n").slice(1).map((l) => l.trim()).filter(Boolean);
-    const net = (l) => (l || "").replace(/\*\*/g, "").replace(/`/g, "").slice(0, 220);
-    return { categorie: net(lignes[0]).split("·")[0].replace(/^Catégorie\s*:\s*/, "").trim(), manque: net(lignes.find((l) => /Il manque/.test(l))).replace(/^Il manque\s*:\s*/, "") };
-  } catch {
-    return null;
-  }
-}
 function ouvrirChat(session, titre = "") {
   try {
     const tr = path.join(os.homedir(), ".claude/projects", RACINE.replace(/[^a-zA-Z0-9]/g, "-"), `${session}.jsonl`);
@@ -322,7 +317,7 @@ function serveur(port) {
   {
     const e = lireEtat();
     let n = 0;
-    for (const c of e.cartes || []) if (c.colonne === "doing" && !c.tacheId && !c.session) {
+    for (const c of e.cartes || []) if (c.colonne === "doing" && !c.tacheId && !c.session && !["app", "chat"].includes(c.mode)) {
       c.colonne = "todo";
       c.erreur = "Interrupted when Astro restarted. Press Run to try again.";
       n++;
@@ -375,10 +370,38 @@ function serveur(port) {
     const v = [r(u?.cinq), r(u?.semaine)].filter((x) => x !== null);
     return v.length ? { reste: Math.min(...v), reset: (r(u?.cinq) ?? 2) <= (r(u?.semaine) ?? 2) ? u.cinq?.reset : u.semaine?.reset } : null;
   };
+  const lancerDansApp = (id, ou) => {
+    const e = lireEtat();
+    const c = (e.cartes || []).find((x) => x.id === id);
+    if (!c) return;
+    c.colonne = "doing";
+    c.mode = ou === "chat" ? "chat" : "app";
+    c.session = null;
+    c.tacheId = null;
+    c.erreur = null;
+    ecrireEtat(e);
+    const lien = lienClaude(c, ou, (p) => {
+      const f = path.join(DIR, `task-${c.id}.md`);
+      fs.writeFileSync(f, p);
+      return f;
+    });
+    execFile("/usr/bin/open", [lien], (err) => {
+      if (err) patcher((x) => {
+        const k = (x.cartes || []).find((y) => y.id === id);
+        if (k) {
+          k.colonne = "todo";
+          k.mode = null;
+          k.erreur = "The Claude app is not installed on this Mac. Install it, or choose Background in Settings.";
+        }
+      });
+    });
+  };
   const lancerCarte = (id, forcer = false) => {
     const e = lireEtat();
     const c = (e.cartes || []).find((x) => x.id === id);
     if (!c) return;
+    const ou = reglages(e).runDans;
+    if (ou !== "fond" && !c.retour && !c.reprendre) return lancerDansApp(id, ou);
     c.enPause = null;
     c.mode = "fond";
     c.ouvrir = null;
@@ -412,7 +435,7 @@ function serveur(port) {
     for (const [k, c] of chats) if (Date.now() - c.maj > 10 * 6e4) chats.delete(k);
     return [...chats.values()].sort((a, b) => b.maj - a.maj);
   };
-  let synchroEnCours = false;
+  let synchroEnCours = false, rappelsLus = false, essaisRappels = 0;
   const synchroRappels = async () => {
     if (DEMO || synchroEnCours) return;
     synchroEnCours = true;
@@ -425,6 +448,7 @@ function serveur(port) {
       }
       const rem = await signauxRappels(reglages(lireEtat()).listes);
       patcher((e) => appliquerRappels(e, rem));
+      rappelsLus = !erreurRappels && reglages(lireEtat()).listes.length > 0;
     } catch (err) {
       console.error("synchro rappels :", err.message);
     } finally {
@@ -433,6 +457,9 @@ function serveur(port) {
   };
   setTimeout(synchroRappels, 8e3);
   setInterval(synchroRappels, 5 * 6e4);
+  if (!DEMO) setInterval(() => {
+    if (!rappelsLus && essaisRappels++ < 60) synchroRappels();
+  }, 1e4).unref?.();
   const garderHooks = () => {
     if (DEMO) return;
     try {
@@ -631,7 +658,7 @@ function serveur(port) {
       if (req.method === "GET" && req.url === "/api/etat") {
         const e = lireEtat();
         const regl = (e.demandes || []).filter((d) => d.statut !== "attente").slice(0, 5);
-        return json(200, { ...e, shelf: pourPage(e.shelf), cartes: (e.cartes || []).map((c) => c.colonne === "archive" ? { id: c.id, colonne: c.colonne, titre: c.titre } : c), demandes: [...(e.demandes || []).filter((d) => d.statut === "attente"), ...regl], chats: chatsVivants(), chatsFinis: chatsFinis.filter((c) => Date.now() - c.fin < 10 * 6e4), confiance: [...confiance].map(([session, v]) => ({ session, ...v })), demo: DEMO, jour: DEMO ? null : postDuJour(), versionUi: versionUi() });
+        return json(200, { ...e, shelf: pourPage(e.shelf), cartes: (e.cartes || []).map((c) => c.colonne === "archive" ? { id: c.id, colonne: c.colonne, titre: c.titre } : c), demandes: [...(e.demandes || []).filter((d) => d.statut === "attente"), ...regl], chats: chatsVivants(), chatsFinis: chatsFinis.filter((c) => Date.now() - c.fin < 10 * 6e4), confiance: [...confiance].map(([session, v]) => ({ session, ...v })), demo: DEMO, versionUi: versionUi() });
       }
       if (req.method === "POST" && req.url === "/api/passe") {
         passe().catch(() => {
@@ -666,21 +693,9 @@ function serveur(port) {
       }
       const ap = req.url.match(/^\/api\/cartes\/([a-f0-9]{12})\/app$/);
       if (req.method === "POST" && ap) {
-        const c = (lireEtat().cartes || []).find((x) => x.id === ap[1]);
+        const b = await corpsJson(req).catch(() => ({})), c = (lireEtat().cartes || []).find((x) => x.id === ap[1]);
         if (!c) return json(404, {});
-        let p = promptCarte(c);
-        if (p.length > 3800) {
-          const f = path.join(path.dirname(ETAT), `task-${c.id}.md`);
-          fs.writeFileSync(f, p);
-          p = `Read this file first, it is the full task: ${f}
-
-${p.slice(0, 1500)}…`;
-        }
-        const q = `${p}
-
-[duet:${c.id}]`;
-        execFile("/usr/bin/open", [`claude://code/new?q=${encodeURIComponent(q)}`], () => {
-        });
+        if (!DEMO) lancerDansApp(c.id, b.ou === "chat" ? "chat" : "code");
         return json(200, { ok: true });
       }
       if (req.method === "POST" && req.url === "/api/chat/debut") {
@@ -789,6 +804,11 @@ echo "Sign in to Claude, then come back to Astro and press Run."
         const e = lireEtat();
         const r = reglages(e);
         for (const k of Object.keys(REGLAGES_DEFAUT)) if (k in b && typeof b[k] === typeof REGLAGES_DEFAUT[k]) r[k] = b[k];
+        {
+          const b2 = r.teteSeuils || {}, ent = (v, min, max, def) => Number.isFinite(+v) ? Math.min(max, Math.max(min, +v)) : def;
+          r.teteSeuils = { nod: ent(b2.nod, 2, 25, SEUILS.nod), shake: ent(b2.shake, 3, 40, SEUILS.shake) };
+        }
+        if (!OU_LANCER.includes(r.runDans)) r.runDans = "fond";
         r.parallele = Math.min(5, Math.max(1, Math.round(r.parallele) || 1));
         r.volume = Math.min(1, Math.max(0, +r.volume || 0));
         r.maxCartesRappels = Math.min(100, Math.max(0, Math.round(r.maxCartesRappels) || 0));
@@ -817,6 +837,7 @@ echo "Sign in to Claude, then come back to Astro and press Run."
           if (!d.questions.length) return json(400, { erreur: "questions" });
           d.resume = d.questions[0].question.slice(0, 220);
         }
+        d.tete = teteAutorisee(b.outil, i);
         if (outil === "ExitPlanMode") {
           d.plan = String(i.plan || "").slice(0, 2e4);
           d.resume = court(i.plan, 220);
@@ -828,7 +849,6 @@ echo "Sign in to Claude, then come back to Astro and press Run."
         }
         e.demandes = [d, ...e.demandes || []].slice(0, 30);
         ecrireEtat(e);
-        if (!d.auto) notifier({ titre: `${d.chat || "A Claude chat"} asks for your OK`, pourquoi: `${d.outil}: ${d.resume}` });
         return json(201, { id: d.id, statut: d.statut });
       }
       if (req.method === "POST" && req.url === "/api/demandes/resolu") {
@@ -887,6 +907,7 @@ echo "Sign in to Claude, then come back to Astro and press Run."
         const e = lireEtat();
         const d = (e.demandes || []).find((x) => x.id === de[1]);
         if (!d) return json(404, { erreur: "introuvable" });
+        if (b.par === "tete" && (!["allow", "deny"].includes(b.decision) || b.confiance || CHOIX.includes(d.outil))) return json(403, { erreur: "This one needs a click" });
         if (d.statut === "attente") {
           if (b.decision === "reponse") {
             const r = {};
@@ -952,6 +973,12 @@ echo "Sign in to Claude, then come back to Astro and press Run."
         });
         return json(200, { ok: true });
       }
+      if (req.method === "POST" && req.url === "/api/tete/calibrage") {
+        const b = await corpsJson(req);
+        fs.writeFileSync(path.join(DIR, "tete-calibrage.json"), JSON.stringify(b).slice(0, 2e6));
+        return json(200, { ok: true });
+      }
+      if (req.method === "GET" && req.url === "/tete.mjs") return envoyer(path.join(ICI, "ui/tete.mjs"), "text/javascript; charset=utf-8");
       if (req.method === "GET" && req.url === "/api/musique") return json(200, await lireMusique() || {});
       if (req.method === "POST" && req.url === "/api/musique") {
         const b = await corpsJson(req);

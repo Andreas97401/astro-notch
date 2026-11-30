@@ -6,6 +6,7 @@ import Carbon
 import notify
 import EventKit
 import CoreAudio
+import CoreMotion
 
 let args = CommandLine.arguments
 let NODE = args.count > 1 ? args[1] : "/usr/local/bin/node"
@@ -225,6 +226,35 @@ final class Couche: NSObject, WKScriptMessageHandler, WKNavigationDelegate, NSWi
     }
 }
 
+final class Tete: NSObject, CMHeadphoneMotionManagerDelegate {
+    let m = CMHeadphoneMotionManager()
+    var envoyer: ((String) -> Void)?
+    var tampon: [String] = [], dernierEnvoi = 0.0, vu = Date.distantPast, garde: Timer?
+    override init() { super.init(); m.delegate = self }
+    func etat(_ e: String) { envoyer?("window.tete && window.tete({etat:'\(e)'})") }
+    func ecouter(_ on: Bool) {
+        guard on else { arreter(); return }
+        vu = Date()
+        let a = CMHeadphoneMotionManager.authorizationStatus()
+        if a == .denied || a == .restricted { etat("refuse"); return }
+        if m.isDeviceMotionActive { return }
+        guard m.isDeviceMotionAvailable else { etat("indisponible"); return }
+        m.startDeviceMotionUpdates(to: .main) { [weak self] d, err in
+            guard let self else { return }
+            if let err { print("tete:", err.localizedDescription); fflush(stdout); self.etat((err as NSError).code == Int(CMErrorMotionActivityNotAuthorized.rawValue) || CMHeadphoneMotionManager.authorizationStatus() == .denied ? "refuse" : "indisponible"); return }
+            guard let d else { return }
+            let k = 180 / Double.pi
+            self.tampon.append(String(format: "[%.3f,%.2f,%.2f,%.2f]", d.timestamp, d.attitude.pitch * k, d.attitude.yaw * k, d.attitude.roll * k))
+            if d.timestamp - self.dernierEnvoi > 0.08 { self.dernierEnvoi = d.timestamp; let t = self.tampon.joined(separator: ","); self.tampon = []; self.envoyer?("window.tete && window.tete({e:[\(t)]})") }
+        }
+        etat("attente")
+        garde = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in if let s = self, Date().timeIntervalSince(s.vu) > 12 { s.arreter() } }
+    }
+    func arreter() { garde?.invalidate(); garde = nil; if m.isDeviceMotionActive { m.stopDeviceMotionUpdates() }; tampon = []; etat("arret") }
+    func headphoneMotionManagerDidConnect(_ manager: CMHeadphoneMotionManager) { etat("connecte") }
+    func headphoneMotionManagerDidDisconnect(_ manager: CMHeadphoneMotionManager) { etat("deconnecte") }
+}
+
 var appli: Appli!
 final class Appli: NSObject, NSApplicationDelegate {
     var ile: Couche!
@@ -236,6 +266,7 @@ final class Appli: NSObject, NSApplicationDelegate {
     var minuteurEcran: Timer?
     var echecsServeur = 0
     let magasin = EKEventStore()
+    lazy var tete: Tete = { let t = Tete(); t.envoyer = { [weak self] js in self?.ile.web.evaluateJavaScript(js, completionHandler: nil) }; return t }()
     var rappelsDemandes = false
     func demanderRappels() {
         guard !rappelsDemandes else { return }; rappelsDemandes = true
@@ -276,6 +307,8 @@ final class Appli: NSObject, NSApplicationDelegate {
                 if !ouvert, c.fenetre.isKeyWindow { c.fenetre.resignKey(); if NSApp.isActive { self.derniereApp?.activate() } }
             } else if o["type"] as? String == "effets", let e = o["etat"], let j = try? JSONSerialization.data(withJSONObject: e), let js = String(data: j, encoding: .utf8) {
                 self.effets.web.evaluateJavaScript("window.etatIle && window.etatIle(\(js))", completionHandler: nil)
+            } else if o["type"] as? String == "tete" {
+                self.tete.ecouter(o["on"] as? Bool ?? false)
             } else if o["type"] as? String == "demanderRappels" {
                 self.demanderRappels()
             } else if o["type"] as? String == "raccourcisDemande" {
@@ -334,8 +367,6 @@ final class Appli: NSObject, NSApplicationDelegate {
             }.resume()
         }
         installerRaccourci()
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 25) { self.demanderRappels() }
 
         let verifierPleinEcran = {
             let plein = self.appEnPleinEcran(self.ecranIle)

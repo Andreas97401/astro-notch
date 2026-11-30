@@ -20,6 +20,17 @@ export function ajouterCarte(etat, { titre, detail = "", proposition = "", promp
 export function proposerDepuisPasse(etat, ajoutes = []) {
   return ajoutes.map((m) => ajouterCarte(etat, { titre: m.titre, detail: m.pourquoi, proposition: m.proposition, origine: "duet", cle: m.cle })).filter(Boolean);
 }
+export const OU_LANCER = ["fond", "code", "chat"];
+export function lienClaude(c, ou, texteLong = null) {
+  let p = promptCarte(c);
+  if (ou === "chat") return `claude://claude.ai/new?surface=chat&q=${encodeURIComponent(p.slice(0, 14e3))}`;
+  if (p.length > 3800 && texteLong) p = `Read this file first, it is the full task: ${texteLong(p)}
+
+${p.slice(0, 1500)}…`;
+  return `claude://code/new?q=${encodeURIComponent(`${p}
+
+[duet:${c.id}]`)}`;
+}
 export function deplacer(etat, id, colonne, relancer = false) {
   if (!COLONNES.includes(colonne)) throw Object.assign(new Error("colonne inconnue"), { code: 400 });
   const c = (etat.cartes || []).find((x) => x.id === id);

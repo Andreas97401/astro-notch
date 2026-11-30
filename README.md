@@ -52,6 +52,10 @@ Its name and a one-line summary show in the notch for five seconds. Click to ope
 
 <p align="center"><img src="docs/done.png" alt="A finished chat with its summary" width="680"></p>
 
+### Nod to allow, shake to deny
+
+With AirPods in, answer a request with your head. Astro shows the command and gives you a moment to cancel. It is off until you turn it on and calibrate it in Settings, and the movements never leave your Mac.
+
 ### Music and videos
 
 What you last played, with its cover. Pause, skip 15 seconds or jump anywhere. Several things playing? Pick which one Astro controls.
@@ -68,7 +72,7 @@ Astro is built on your Mac, from this code.
 git clone https://github.com/Andreas97401/astro-notch.git && cd astro-notch && zsh install.sh
 ```
 
-macOS asks for access to Reminders at the end of the tour. Say no and everything else still works.
+The tour takes a minute, then macOS asks for access to Reminders. Say no and everything else still works.
 
 | You have | What works |
 |---|---|
@@ -87,6 +91,10 @@ Astro is a small server on `127.0.0.1` and a native window. No account and no te
 ## FAQ
 
 **Can Claude act on its own?** A task works in the `~/Astro` folder. It can read and edit files and search the web. Running a command asks you first, in the notch. Turn on **Isolated copy** in Settings to review file changes before they are applied. **Allow all** covers only the requests you can see, and **∞** only the chat you chose.
+
+**Where do tasks run?** In the background by default, followed step by step in the notch. In Settings you can send them to a new Claude Code chat or a normal Claude chat instead: the app opens with the task typed, and you press Enter.
+
+**Can a nod accept anything?** Any Allow or Deny request, once you turn it on. Questions, plans and **∞** still need a click. A sensitive command leaves you 3 seconds to cancel instead of 1.5.
 
 **Does editing a task change my reminder?** No. Your reminder keeps its text.
 
