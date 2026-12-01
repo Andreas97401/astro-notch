@@ -1,5 +1,0 @@
-{
-  "version": "0.5.2",
-  "depot": "Andreas97401/astro-notch",
-  "notes": ["Clicking a finished chat opens the chat again", "Netflix shows up even when another tab holds the player", "The Claude or GPT switch only applies to what you type", "Unfinished to-do lists are no longer announced as done"]
-}
