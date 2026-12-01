@@ -199,7 +199,8 @@ const RISQUES = [
 const unLigne = (t, n) => String(t || "").replace(/\s+/g, " ").trim().slice(0, n);
 const court = (chemin) => String(chemin || "").split("/").slice(-2).join("/");
 export function phraseDe(outil, i = {}) {
-  const o = String(outil || ""), nu = o.replace(/^mcp__[^_]+__/, "").replace(/[_-]+/g, " ").trim();
+  const o = String(outil || ""), mcp = o.match(/^mcp__(.+?)__(.+)$/), nu = (mcp ? mcp[2] : o).replace(/[_-]+/g, " ").trim();
+  const service = mcp && !/^[0-9a-f]{8}-/i.test(mcp[1]) ? mcp[1].replace(/^(claude_ai|plugin|anthropic)_+/i, "").replace(/[_-]+/g, " ").trim() : "";
   if (o === "Bash") {
     const c = unLigne(String(i.command || "").replace(/\\\n/g, " ").replace(/\n+/g, " ; "), 2e4), r = RISQUES.find(([re]) => re.test(c));
     let ligne = c;
@@ -224,5 +225,5 @@ export function phraseDe(outil, i = {}) {
   if (o === "WebSearch") return { phrase: "Search the web", ligne: unLigne(i.query, 120), risque: null };
   const v = i.description || i.title || i.subject || i.query || i.url || i.text || i.file_path || "";
   const b = JSON.stringify(i);
-  return { phrase: nu ? nu[0].toUpperCase() + nu.slice(1) : "Use a tool", ligne: unLigne(v || (b === "{}" ? "" : b), 140), risque: /send|delete|remove|publish|post|pay|transfer|deploy|merge/i.test(nu) ? "Check before you allow" : null, entier: b === "{}" ? "" : JSON.stringify(i, null, 1).slice(0, 4e3) };
+  return { phrase: service && nu ? `${service[0].toUpperCase()}${service.slice(1)}: ${nu}` : nu ? nu[0].toUpperCase() + nu.slice(1) : "Use a tool", ligne: unLigne(v || (b === "{}" ? "" : b), 140), risque: /send|delete|remove|publish|post|pay|transfer|deploy|merge/i.test(nu) ? "Check before you allow" : null, entier: b === "{}" ? "" : JSON.stringify(i, null, 1).slice(0, 4e3) };
 }

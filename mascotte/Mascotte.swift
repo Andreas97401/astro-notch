@@ -199,7 +199,9 @@ final class Couche: NSObject, WKScriptMessageHandler, WKNavigationDelegate, NSWi
         let bouge = m != derniereSouris
 
         if bouge, dedans != etaitDedans { etaitDedans = dedans; web.evaluateJavaScript("window.survol && window.survol(\(dedans))", completionHandler: nil) }
-        let dessus = dedans || glisse || depot
+
+        let surZone = depot && !cible.isHidden && cible.frame.insetBy(dx: -24, dy: -24).contains(local)
+        let dessus = dedans || glisse || surZone
         if fenetre.ignoresMouseEvents == dessus { fenetre.ignoresMouseEvents = !dessus }
         if bouge {
             derniereSouris = m
@@ -491,11 +493,11 @@ final class Appli: NSObject, NSApplicationDelegate {
     func boutonEnfonce(_ ecran: NSScreen) {
         let depart = NSEvent.mouseLocation
         veille?.invalidate()
-        veille = Timer.scheduledTimer(withTimeInterval: 1.0 / 12, repeats: true) { [weak self] t in
+        veille = Timer.scheduledTimer(withTimeInterval: 1.0 / 25, repeats: true) { [weak self] t in
             guard let self else { t.invalidate(); return }
             if NSEvent.pressedMouseButtons & 1 == 0 { t.invalidate(); return }
             let m = NSEvent.mouseLocation
-            if hypot(m.x - depart.x, m.y - depart.y) > 4 { self.suivreGlisser(ecran) }
+            if hypot(m.x - depart.x, m.y - depart.y) > 4 { self.suivreGlisser(ecran); if self.lienEnVol { self.ile.tic() } }
         }
     }
     func majDepot(_ pres: Bool, fin: Bool) {

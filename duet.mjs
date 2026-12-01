@@ -886,6 +886,11 @@ ${promptCarte(c).slice(0, 1500)}…`;
   };
   setTimeout(lireIphone, 6e3);
   setInterval(lireIphone, 2e4);
+  const captures = null;
+  if (captures) {
+    setTimeout(captures.iphone, 7e3);
+    setInterval(captures.iphone, 1e4);
+  }
   const corpsJson = async (req) => {
     let c = "";
     for await (const x of req) c += x;
@@ -1019,11 +1024,13 @@ ${promptCarte(c).slice(0, 1500)}…`;
         if (e0.suggestion?.statut === "running") return json(409, { erreur: "déjà en cours" });
         e0.suggestion = { statut: "running", n, debut: (/* @__PURE__ */ new Date()).toISOString() };
         ecrireEtat(e0);
-        const existantes = (e0.cartes || []).filter((c) => c.colonne !== "done" || Date.now() - new Date(c.fini || 0) < 7 * 864e5).map((c) => c.titre);
-        (!trouverClaude() && gpt.etat?.connecte ? signauxRappels(reglages(e0).listes).then((rappels) => lancerSuggestionsGpt({ codex: trouverCodex()?.chemin, script: path.join(ICI, "gpt-tache.mjs"), racine: RACINE, n, existantes, rejets: e0.rejets || [], rappels })) : lancerSuggestions({ claude: binClaude(), racine: RACINE, n, existantes, rejets: e0.rejets || [] })).then((ts) => {
+        const parGpt = gptPret() && (b.ia === "gpt" || claudeHors());
+        const sansRappels = true;
+        const existantes = (e0.cartes || []).filter((c) => !(sansRappels && c.origine === "rappel") && (c.colonne !== "done" || Date.now() - new Date(c.fini || 0) < 7 * 864e5)).map((c) => c.titre);
+        (parGpt ? signauxRappels(reglages(e0).listes).then((rappels) => lancerSuggestionsGpt({ codex: trouverCodex()?.chemin, script: path.join(ICI, "gpt-tache.mjs"), racine: RACINE, n, existantes, rejets: e0.rejets || [], rappels })) : lancerSuggestions({ claude: binClaude(), racine: RACINE, n, existantes, rejets: e0.rejets || [] })).then((ts) => {
           const e = lireEtat();
-          e.propositions = ts.map((t) => ({ id: crypto.randomBytes(5).toString("hex"), titre: t.titre, source: t.source, livrable: t.livrable, prompt: t.prompt, minutes: t.minutes }));
-          e.suggestion = { statut: "pret", fin: (/* @__PURE__ */ new Date()).toISOString(), n: ts.length };
+          e.propositions = ts.map((t) => ({ id: crypto.randomBytes(5).toString("hex"), titre: t.titre, source: t.source, livrable: t.livrable, prompt: t.prompt, minutes: t.minutes, ...parGpt ? { ia: "gpt" } : {} }));
+          e.suggestion = { statut: "pret", ia: parGpt ? "gpt" : "claude", fin: (/* @__PURE__ */ new Date()).toISOString(), n: ts.length };
           ecrireEtat(e);
         }).catch((err) => {
           const e = lireEtat();
@@ -1098,7 +1105,7 @@ ${promptCarte(c).slice(0, 1500)}…`;
         const e = lireEtat();
         let n = 0;
         for (const t of e.propositions || []) if (ids.has(t.id)) {
-          ajouterCarte(e, { titre: t.titre, detail: t.source, proposition: t.livrable, prompt: t.prompt, origine: "duet", minutes: t.minutes, livrable: t.livrable });
+          ajouterCarte(e, { titre: t.titre, detail: t.source, proposition: t.livrable, prompt: t.prompt, origine: "duet", minutes: t.minutes, livrable: t.livrable, ia: t.ia });
           n++;
         }
         e.propositions = [];
@@ -1426,6 +1433,12 @@ echo "Sign in to Claude in the browser page that opens, then come back to Astro.
         return json(200, await piloterMusique(b) || {});
       }
       if (req.method === "GET" && req.url === "/api/musique/onglets") return json(200, await ongletsMusique());
+      if (req.method === "POST" && req.url === "/api/capture") {
+        if (!captures) return json(403, { erreur: "Not available" });
+        if (+req.headers["content-length"] > 12e6) return json(413, { erreur: "Too big" });
+        const c = captures.recevoir(await corpsJson(req));
+        return c ? json(201, { id: c.id }) : json(409, { erreur: "Already on the board" });
+      }
       if (req.method === "POST" && req.url === "/api/lien") {
         if (DEMO) return json(403, { erreur: "Links are off in demo mode" });
         const b = await corpsJson(req);

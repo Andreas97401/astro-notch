@@ -30,7 +30,7 @@ One button. It reads your open Apple Reminders and comes back with tasks it can 
 
 <p align="center"><img src="docs/propose.png" alt="Four proposed tasks, each with its reminder, its result and its time" width="680"></p>
 
-It only proposes. Nothing starts until you press Run.
+It only proposes. Nothing starts until you press Run. Claude or GPT proposes, whichever is selected next to the text box; GPT only gets your reminders.
 
 ## Your reminders, done
 
@@ -41,7 +41,7 @@ It only proposes. Nothing starts until you press Run.
 
 ## Claude and GPT, side by side
 
-Pick who does the work, right next to the text box. Reminders and proposed tasks stay with Claude unless you press **Run with GPT**. Claude runs with Claude Code, GPT with the ChatGPT app or the Codex command, each with your own plan. Both show their limits on Home (the 5 hours, the week, and when they reset), and both ask you in the same place. One runs out? Send the task to the other in one click.
+Pick who does the work, right next to the text box. Reminders stay with Claude unless you press **Run with GPT**, and proposed tasks stay with the one that proposed them. Claude runs with Claude Code, GPT with the ChatGPT app or the Codex command, each with your own plan. Both show their limits on Home (the 5 hours, the week, and when they reset), and both ask you in the same place. One runs out? Send the task to the other in one click.
 
 <p align="center"><img src="docs/gpt.png" alt="A GPT request in the notch with Deny and Allow" width="620"></p>
 
@@ -122,7 +122,7 @@ Astro is a small server on `127.0.0.1` and a native window. No account and no te
 
 **Can it act on its own?** A Claude task works in the `~/Astro` folder. It can read and edit files and search the web. Running a command asks you first, in the notch. If the folder is a git repository, **Work on a copy of my files** in Settings lets you review file changes before they are applied. **Allow all** covers only the requests you can see, and **∞** only the chat or the task you chose.
 
-**Does GPT see what I send to Claude?** No. Each task goes to the one you picked, and so do its follow-ups. Propose my day uses Claude, or GPT if Claude is not on your Mac.
+**Does GPT see what I send to Claude?** No. Each task goes to the one you picked, and so do its follow-ups. Propose my day uses the one selected next to the text box, or the other if that one is not available.
 
 **I answer GPT in the notch and nothing happens?** GPT waits for every app that answers its requests. Astro tells you in Settings when another one is connected. Turn GPT off in that app.
 

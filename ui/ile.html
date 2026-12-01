@@ -11768,6 +11768,24 @@ body.accord .demande .diff span {
     width: 62% !important;
   }
 }
+.source-d {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.source-d .src-t {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.source-d > :not(.src-t) {
+  flex: none;
+}
+.source-d .toujours,
+.source-d .ailleurs-d {
+  white-space: nowrap;
+}
 .ligne-t .inf-t {
   flex: none;
   width: 26px;
@@ -12988,6 +13006,7 @@ function rendre() {
   if (!dem.length) vueDemandes = false;
   const cls = [annonceChat && !ouvert && !dem.length ? "annonce" : "", ouvert && banniere && !modeAccord ? "banniere" : "", finiRecent ? "fini-recent" : "", ouvert ? "ouvert" : peek || Date.now() < peekAuto ? "peek" : "", w ? "travail" : "", dem.length ? "alerte" : "", ouvert && modeAccord ? "accord" : "", !ouvert && fermetureAccord ? sortieAccord : "", ouvert && modeAccord && dem.some((d) => d.questions || d.plan != null) ? "choix" : "", ouvert && !banniere && !modeAccord && vue === "chats" ? "vue-chats" : "", ouvert && !banniere && !modeAccord && vue === "shelf" ? "vue-shelf" : "", ouvert && modeReponse && !modeAccord ? "reponse" : "", ouvert && !modeAccord && (etat.propositions || []).length ? "propos" : ""];
   ["fete", "repos", "geste"].forEach((k) => document.body.classList.contains(k) && cls.push(k));
+  if (document.body.classList.contains("serre") && dem.length && !departDem && !document.querySelector("#demandes .demande.compact:not(.repondue)")) document.body.classList.remove("serre");
   for (const k of ["vers-home", "depot", "depot-dessus", "depot-msg", "depot-post", "intro", "intro-sort", "tuto", "fiche-ouverte", "edition-tache", "infini-vert", "calibrage", "tuto-seul", "repli", "serre"]) if (document.body.classList.contains(k)) cls.push(k);
   const nouv = cls.filter(Boolean).join(" ");
   if (document.body.className !== nouv) document.body.className = nouv;
@@ -13087,7 +13106,7 @@ document.addEventListener("mouseup", () => setTimeout(() => {
 }, 0), true);
 const choixQ = {}, autreQ = {}, retourPlan = {}, vuA = {}, retourCarte = {};
 let affichees = [], verrouJusqua = 0;
-const sourceDem = (d, infini) => d.origine === "chat" || d.carte ? `<div class="source-d"><span class="anim-d"><i></i><i></i><i></i></span>${esc(d.chat || d.titre?.split(" wants")[0].replace(/\s*·\s*$/, "") || nomIA(d))}${tagIA(d)}${infini && teteLisible() ? `<span class="tete-l" title="Nod to allow, shake to deny">${icoTete}</span>` : ""}${d.ia === "gpt" && d.origine === "chat" ? `<button class="ailleurs-d" data-passer="${d.id}" title="GPT asks you in its own window instead">Answer in GPT</button>` : ""}${infini && (d.origine === "chat" ? d.session : d.carte) ? `<button class="toujours" data-infini="${d.id}" title="Auto-allow everything in this ${d.origine === "chat" ? "chat" : "task"}, commands and file edits included, until you turn it off${d.origine === "chat" ? " or Astro quits" : " or the task is done and filed"}. Questions and plans still ask you.">∞ Always allow this ${d.origine === "chat" ? "chat" : "task"}</button>` : ""}</div>` : "";
+const sourceDem = (d, infini) => d.origine === "chat" || d.carte ? `<div class="source-d"><span class="anim-d"><i></i><i></i><i></i></span><span class="src-t">${esc(d.chat || d.titre?.split(" wants")[0].replace(/\s*·\s*$/, "") || nomIA(d))}</span>${tagIA(d)}${infini && teteLisible() ? `<span class="tete-l" title="Nod to allow, shake to deny">${icoTete}</span>` : ""}${d.ia === "gpt" && d.origine === "chat" ? `<button class="ailleurs-d" data-passer="${d.id}" title="GPT asks you in its own window instead">Answer in GPT</button>` : ""}${infini && (d.origine === "chat" ? d.session : d.carte) ? `<button class="toujours" data-infini="${d.id}" title="Auto-allow everything in this ${d.origine === "chat" ? "chat" : "task"}, commands and file edits included, until you turn it off${d.origine === "chat" ? " or Astro quits" : " or the task is done and filed"}. Questions and plans still ask you.">∞ Always allow</button>` : ""}</div>` : "";
 const detOuverts = /* @__PURE__ */ new Set();
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-detail]");
@@ -13741,6 +13760,13 @@ document.addEventListener("dragover", (e) => {
 });
 document.addEventListener("drop", (e) => {
   e.preventDefault();
+  {
+    const r = $("ile").getBoundingClientRect();
+    if (e.clientX < r.left - 8 || e.clientX > r.right + 8 || e.clientY > r.bottom + 12) {
+      natif({ type: "log", texte: "depot: lâché à côté, ignoré" });
+      return finirDepot(0);
+    }
+  }
   const d = e.dataTransfer, t = d && (d.getData("text/uri-list") || d.getData("URL") || d.getData("text/plain")) || "";
   natif({ type: "log", texte: `depot: lâché sur la page (types ${[...d?.types || []].join(",")}, fichiers ${d?.files?.length || 0})` });
   if (!t && d?.files?.length) {
@@ -14275,6 +14301,10 @@ function rendreIA() {
     b.setAttribute("aria-checked", on);
     b.tabIndex = on ? 0 : -1;
   }
+  {
+    const t = `${gpt ? "GPT" : "Claude"} reads your day, then offers tasks it can do for you`;
+    if ($("propose").title !== t) $("propose").title = t;
+  }
   const p = `Ask ${gpt ? "GPT" : "Claude"} to do something…`;
   if ($("champ").placeholder !== p) $("champ").placeholder = p;
 }
@@ -14560,7 +14590,7 @@ document.addEventListener("click", async (e) => {
   if (b.dataset.n) {
     $("propose").classList.add("occupe");
     son("lance");
-    await fetch("/api/suggerer", { method: "POST", body: JSON.stringify({ n: +b.dataset.n }) });
+    await fetch("/api/suggerer", { method: "POST", body: JSON.stringify({ n: +b.dataset.n, ia: iaVoulue() }) });
     if (banniere) {
       banniere = false;
       parSurvol = false;
@@ -15145,6 +15175,7 @@ async function repondre(id, corps, ok, b, dejaEnvoye = null, sansSon = false, sa
     await pauseF(reste ? 400 : 480);
   }
   if (reste || !modeAccord || demandes().some((x) => x.id !== id)) {
+    document.body.classList.remove("serre");
     demTenue = null;
     departDem = false;
     htmlDem = null;
@@ -15445,7 +15476,7 @@ function rendrePropositions() {
   const ps = etat.propositions || [];
   if (!ps.length) return;
   const n = ps.filter((p) => !proposNon.has(p.id)).length;
-  const h = `<div class="pr-tete"><b>Here is what I can do for you today</b><span>${ps.length} idea${ps.length > 1 ? "s" : ""}, untick what you don't want</span></div>
+  const h = `<div class="pr-tete"><b>Here is what I can do for you today</b>${ps[0]?.ia === "gpt" ? tagIA(ps[0]) : ""}<span>${ps.length} idea${ps.length > 1 ? "s" : ""}, untick what you don't want</span></div>
     <div class="pr-liste" role="group" aria-label="Suggested tasks">${ps.map((p) => `<div class="pr-l ${proposNon.has(p.id) ? "non" : ""}" data-propos="${p.id}" role="checkbox" tabindex="0" aria-checked="${!proposNon.has(p.id)}" aria-label="${esc(p.titre)}"><i class="pr-c" aria-hidden="true"></i><div class="pr-t"><b>${esc(p.titre)}</b>${p.source ? `<span>${esc(p.source)}</span>` : ""}${p.livrable ? `<em>${esc(p.livrable)}${p.minutes ? ` · ${p.minutes} min` : ""}</em>` : ""}</div></div>`).join("")}</div>
     <div class="pr-bas"><button class="btn gris" data-propos-non>Dismiss all</button><button class="btn vert" data-propos-ok ${n ? "" : "disabled"}>Add ${n} to To do</button></div>`;
   if (h !== htmlPropos) {

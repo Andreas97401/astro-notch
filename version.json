@@ -1,5 +1,5 @@
 {
-  "version": "0.5.4",
+  "version": "0.5.5",
   "depot": "Andreas97401/astro-notch",
-  "notes": ["Writing in a finished task no longer jumps or closes", "The reply box grows with your text and works with dictation", "Duplicate files from 0.5.3 removed"]
+  "notes": ["Propose my day follows the Claude or GPT switch, and no longer comes back empty", "Requests keep their full width when several arrive at once", "The Shelf only keeps what you drop in the notch"]
 }
