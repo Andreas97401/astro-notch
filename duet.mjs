@@ -120,6 +120,7 @@ export const demandesOrphelines = (e) => {
   const vives = new Set((e.taches || []).filter((t) => /running|queued/.test(t.statut)).map((t) => t.carte).filter(Boolean));
   return (e.demandes || []).filter((d) => d.statut === "attente" && d.origine !== "chat" && d.carte && !vives.has(d.carte)).map((d) => d.id);
 };
+export const cleConfiance = (d) => d?.origine === "chat" ? d.session || null : d?.carte ? `carte:${d.carte}` : null;
 export function lireConfiance(f, maintenant = Date.now()) {
   try {
     if (maintenant - fs.statSync(f).mtimeMs > 18e4) return [];
@@ -719,7 +720,9 @@ ${promptCarte(c).slice(0, 1500)}…`;
   if (!DEMO) setInterval(() => {
     const t = Date.now(), saut = t - dernierTic > 4e3;
     dernierTic = t;
-    const e0 = lireEtat(), orphelines = demandesOrphelines(e0);
+    const e0 = lireEtat();
+    for (const k of [...confiance.keys()]) if (k.startsWith("carte:") && !(e0.cartes || []).some((c) => `carte:${c.id}` === k && c.colonne !== "archive")) confiance.delete(k);
+    const orphelines = demandesOrphelines(e0);
     if (orphelines.length) patcher((e) => {
       for (const d of e.demandes || []) if (orphelines.includes(d.id) && d.statut === "attente") {
         d.statut = "ailleurs";
@@ -1259,7 +1262,7 @@ echo "Sign in to Claude in the browser page that opens, then come back to Astro.
           d.plan = String(i.plan || "").slice(0, 2e4);
           d.resume = court(i.plan, 220);
         }
-        if (b.origine === "chat" && d.session && confiance.has(d.session) && !CHOIX.includes(outil)) {
+        if (cleConfiance(d) && confiance.has(cleConfiance(d)) && !CHOIX.includes(outil)) {
           d.statut = "allow";
           d.auto = true;
           d.repondu = d.cree;
@@ -1307,6 +1310,14 @@ echo "Sign in to Claude in the browser page that opens, then come back to Astro.
         if (!s) return json(400, {});
         if (b.on) confiance.set(s, { titre: String(b.titre || "").slice(0, 80), depuis: (/* @__PURE__ */ new Date()).toISOString() });
         else confiance.delete(s);
+        if (b.on && s.startsWith("carte:")) patcher((e) => {
+          const t = (/* @__PURE__ */ new Date()).toISOString();
+          for (const d of e.demandes || []) if (d.statut === "attente" && cleConfiance(d) === s && !CHOIX.includes(d.outil)) {
+            d.statut = "allow";
+            d.auto = true;
+            d.repondu = t;
+          }
+        });
         return json(200, { ok: true });
       }
       const de = req.url.match(/^\/api\/demandes\/([a-f0-9]{12})$/);
@@ -1336,7 +1347,7 @@ echo "Sign in to Claude in the browser page that opens, then come back to Astro.
             d.statut = "reponse";
           } else d.statut = b.decision === "passer" ? "ailleurs" : b.decision;
           if (b.decision === "deny" && b.message) d.message = String(b.message).slice(0, 2e3);
-          if (b.decision === "allow" && b.confiance && d.session && !CHOIX.includes(d.outil)) confiance.set(d.session, { titre: d.chat || "", depuis: (/* @__PURE__ */ new Date()).toISOString() });
+          if (b.decision === "allow" && b.confiance && cleConfiance(d) && !CHOIX.includes(d.outil)) confiance.set(cleConfiance(d), { titre: d.chat || (e.cartes || []).find((c) => c.id === d.carte)?.titre?.slice(0, 80) || "", depuis: (/* @__PURE__ */ new Date()).toISOString() });
           d.repondu = (/* @__PURE__ */ new Date()).toISOString();
           ecrireEtat(e);
         }

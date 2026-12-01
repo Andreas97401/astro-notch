@@ -18,7 +18,7 @@
 
 ## Ask from the notch
 
-Hover the notch, type, press <kbd>⏎</kbd>. Claude or GPT starts in the background while you keep working: you see each step, and you can stop it at any time. The result waits in **Review**, where you can read it, ask for changes or open the chat.
+Hover the notch, type, press <kbd>⏎</kbd>. Claude or GPT starts in the background while you keep working: you see each step, and you can stop it at any time. Trust a task with **∞** and it runs without asking until it is filed; questions and plans still ask you. The result waits in **Review**, where you can read it, ask for changes or open the chat.
 
 <p align="center"><img src="docs/ask.png" alt="The notch open on Home, with Propose my day and a box to ask Claude or GPT" width="860"></p>
 
@@ -120,7 +120,7 @@ Astro is a small server on `127.0.0.1` and a native window. No account and no te
 
 ## FAQ
 
-**Can it act on its own?** A Claude task works in the `~/Astro` folder. It can read and edit files and search the web. Running a command asks you first, in the notch. If the folder is a git repository, **Work on a copy of my files** in Settings lets you review file changes before they are applied. **Allow all** covers only the requests you can see, and **∞** only the chat you chose.
+**Can it act on its own?** A Claude task works in the `~/Astro` folder. It can read and edit files and search the web. Running a command asks you first, in the notch. If the folder is a git repository, **Work on a copy of my files** in Settings lets you review file changes before they are applied. **Allow all** covers only the requests you can see, and **∞** only the chat or the task you chose.
 
 **Does GPT see what I send to Claude?** No. Each task goes to the one you picked, and so do its follow-ups. Propose my day uses Claude, or GPT if Claude is not on your Mac.
 
