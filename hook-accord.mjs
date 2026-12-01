@@ -3,11 +3,13 @@ import path from "node:path";
 import os from "node:os";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { execFile } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
+import { suivrePlan, travailEnVol } from "./chats.mjs";
 const DUET = process.env.DUET_URL || `http://127.0.0.1:${process.env.DUET_PORT || String(4418 + Math.max(0, (process.getuid?.() ?? 501) - 501))}`;
+let BASE = DUET;
 const evenement = process.argv[2] || "";
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
-const appel = (chemin, corps, ms) => fetch(DUET + chemin, { method: corps ? "POST" : "GET", headers: { "content-type": "application/json", "x-duet": "1" }, body: corps ? JSON.stringify(corps) : void 0, signal: AbortSignal.timeout(ms) });
+const appel = (chemin, corps, ms) => fetch(BASE + chemin, { method: corps ? "POST" : "GET", headers: { "content-type": "application/json", "x-duet": "1" }, body: corps ? JSON.stringify(corps) : void 0, signal: AbortSignal.timeout(ms) });
 export function empreinte(outil, entree) {
   const stable = (v) => Array.isArray(v) ? v.map(stable) : v && typeof v === "object" ? Object.keys(v).sort().reduce((a, k) => (a[k] = stable(v[k]), a), {}) : v;
   try {
@@ -103,6 +105,47 @@ export function commandePartie(ps, commande, parents, connus = /* @__PURE__ */ n
 }
 const lirePs = () => new Promise((ok) => execFile("/bin/ps", ["-axww", "-o", "pid=,ppid=,command="], { maxBuffer: 16e6, timeout: 3e3 }, (e, out) => ok(e ? "" : out)));
 const sortie = (dec) => JSON.stringify({ hookSpecificOutput: { hookEventName: "PermissionRequest", decision: dec } });
+const PORT_NORMAL = `http://127.0.0.1:${4418 + Math.max(0, (process.getuid?.() ?? 501) - 501)}`;
+let ancetres = null;
+export function suivreAncetres() {
+  if (!ancetres) {
+    const l = [process.ppid];
+    try {
+      const m = execFileSync("/bin/ps", ["-o", "ppid=,comm=", "-p", String(process.ppid)], { timeout: 2e3 }).toString().match(/^\s*(\d+)\s+(.*)$/m);
+      if (m && +m[1] > 1 && /(^|\/|-)(ba|z|da)?sh\s*$/.test(m[2])) l.push(+m[1]);
+    } catch {
+    }
+    ancetres = l;
+  }
+  return () => {
+    if (process.ppid === 1 && ancetres[0] !== 1) return false;
+    for (const p of ancetres) try {
+      process.kill(p, 0);
+    } catch (e) {
+      if (e.code === "ESRCH") return false;
+    }
+    return true;
+  };
+}
+export async function poserDemande(corps, { essaisMs = 25e3, bases = process.env.DUET_URL ? [DUET] : [.../* @__PURE__ */ new Set([DUET, PORT_NORMAL])] } = {}) {
+  const c = JSON.stringify({ ...corps, cle: crypto.randomBytes(8).toString("hex") }), fin = Date.now() + essaisMs;
+  let delai = 800;
+  const vivant = suivreAncetres();
+  for (; ; ) {
+    for (const b of bases) try {
+      const r = await fetch(b + "/api/demandes", { method: "POST", headers: { "content-type": "application/json", "x-duet": "1" }, body: c, signal: AbortSignal.timeout(delai) });
+      if (r.ok) {
+        BASE = b;
+        return { ...await r.json(), base: b };
+      }
+      if (r.status >= 400 && r.status < 500 && r.status !== 404) return null;
+    } catch {
+    }
+    if (Date.now() > fin || !vivant()) return null;
+    delai = Math.min(4e3, delai * 2);
+    await attendre(700);
+  }
+}
 async function principal() {
   let p;
   try {
@@ -116,22 +159,6 @@ async function principal() {
     const entree = p.tool_input || {};
     const hote = /^local_[\w-]+$/.test(process.env.CLAUDE_CODE_HOST_SESSION_ID || "") ? process.env.CLAUDE_CODE_HOST_SESSION_ID : "";
     let id, statut;
-    try {
-      const r = await appel("/api/demandes", { outil: p.tool_name, input: entree, origine: "chat", session, empreinte: empreinte(p.tool_name, entree), chat: titreChat(), hote, pid: process.pid, agent: String(p.agent_id || "").slice(0, 60) }, 800);
-      if (!r.ok) return;
-      ({ id, statut } = await r.json());
-    } catch {
-      return;
-    }
-    if (statut === "allow") return process.stdout.write(sortie(decision({ statut }, entree)));
-    const lacher = async () => {
-      try {
-        await appel(`/api/demandes/${id}`, { decision: "passer" }, 600);
-      } catch {
-      }
-      process.exit(0);
-    };
-    for (const sg of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(sg, lacher);
     const pere = process.ppid, bash = p.tool_name === "Bash" && typeof entree.command === "string";
     let parents = /* @__PURE__ */ new Set([pere]), connus = /* @__PURE__ */ new Set(), tour = 0;
     if (bash) {
@@ -146,10 +173,23 @@ async function principal() {
         if (m && parents.has(+m[2])) connus.add(+m[1]);
       }
     }
-    const fin = Date.now() + 29 * 60 * 1e3;
+    const vivant = suivreAncetres();
+    const posee = await poserDemande({ outil: p.tool_name, input: entree, origine: "chat", session, empreinte: empreinte(p.tool_name, entree), chat: titreChat(), hote, pid: process.pid, agent: String(p.agent_id || "").slice(0, 60) });
+    if (!posee) return;
+    ({ id, statut } = posee);
+    if (statut === "allow") return process.stdout.write(sortie(decision({ statut }, entree)));
+    const lacher = async () => {
+      try {
+        await appel(`/api/demandes/${id}`, { decision: "passer" }, 600);
+      } catch {
+      }
+      process.exit(0);
+    };
+    for (const sg of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(sg, lacher);
+    const fin = Date.now() + 358 * 60 * 1e3;
     while (Date.now() < fin) {
       await attendre(500);
-      if (process.ppid !== pere && process.ppid === 1) return lacher();
+      if (!vivant()) return lacher();
       if (bash && ++tour % 2 === 0 && commandePartie(await lirePs(), entree.command, parents, connus)) {
         let r = null;
         try {
@@ -165,7 +205,8 @@ async function principal() {
       let d;
       try {
         const r = await appel(`/api/demandes/${id}`, null, 1500);
-        if (!r.ok) return;
+        if (r.status === 404) return;
+        if (!r.ok) continue;
         d = await r.json();
       } catch {
         continue;
@@ -182,7 +223,7 @@ async function principal() {
     } catch {
     }
   }
-  if (evenement === "Stop") {
+  if (evenement === "Stop" && !travailEnVol(p).agents) {
     try {
       await appel("/api/chat/fin", { session, transcript: p.transcript_path }, 1500);
     } catch {
@@ -196,6 +237,8 @@ async function principal() {
       if (r) corps.recap = r;
     }
     if (evenement === "UserPromptSubmit") corps.debut = true;
+    if (evenement === "Stop") corps.vol = travailEnVol(p);
+    if (evenement === "PostToolUse" && !p.agent_id && suivrePlan([], p.tool_name, {}, null) !== null) corps.liste = { outil: p.tool_name, entree: p.tool_input, reponse: p.tool_response };
     try {
       await appel("/api/chats", corps, 400);
     } catch {

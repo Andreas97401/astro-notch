@@ -1924,6 +1924,7 @@ body.accord {
 body.accord .barre,
 body.accord .vue,
 body.accord .saisie,
+body.accord .compo,
 body.accord .chips,
 body.accord .raccourcis,
 body.accord .principal,
@@ -3488,7 +3489,7 @@ body.banniere {
 body.banniere #banniere {
   display: block;
 }
-body.banniere #corps > :not(#banniere) {
+body.banniere #corps > :not(#banniere):not(.compo) {
   display: none !important;
 }
 .ban-onglets {
@@ -4017,6 +4018,7 @@ body.reponse {
 body.reponse #banniere,
 body.reponse #board,
 body.reponse .saisie,
+body.reponse .compo,
 body.reponse .principal,
 body.reponse .raccourcis,
 body.reponse #demandes,
@@ -4042,6 +4044,7 @@ body.propos #banniere,
 body.propos #board,
 body.propos #v-board,
 body.propos .saisie,
+body.propos .compo,
 body.propos .principal,
 body.propos .raccourcis,
 body.propos #demandes,
@@ -4777,6 +4780,7 @@ body.ouvert #corps .barre {
 body.fiche-ouverte .pile {
   max-height: 118px !important;
 }
+body.fiche-ouverte:not(.banniere) .propose,
 body.fiche-ouverte .chips,
 body.fiche-ouverte .raccourcis,
 body.fiche-ouverte .principal {
@@ -4880,10 +4884,11 @@ body.vers-home #ile {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-body:has(#v-reglages.on) .principal,
-body:has(#v-reglages.on) .saisie,
-body:has(#v-reglages.on) .chips,
-body:has(#v-reglages.on) #v-board {
+body:not(.banniere):has(#v-reglages.on) .principal,
+body:not(.banniere):has(#v-reglages.on) .saisie,
+body:not(.banniere):has(#v-reglages.on) .compo,
+body:not(.banniere):has(#v-reglages.on) .chips,
+body:not(.banniere):has(#v-reglages.on) #v-board {
   display: none !important;
 }
 .reg section h4 {
@@ -5253,7 +5258,8 @@ body.ouvert #ile {
   animation-delay: .15s;
 }
 body.vue-chats .principal,
-body.vue-chats .saisie,
+body.vue-chats:not(.banniere) .saisie,
+body.vue-chats:not(.banniere) .compo,
 body.vue-chats .raccourcis,
 body.vue-chats .chips {
   display: none !important;
@@ -6677,7 +6683,8 @@ body.ouvert.depot-msg #depot .dmsg {
   text-overflow: ellipsis;
 }
 body.vue-shelf .principal,
-body.vue-shelf .saisie,
+body.vue-shelf:not(.banniere) .saisie,
+body.vue-shelf:not(.banniere) .compo,
 body.vue-shelf .raccourcis,
 body.vue-shelf .chips {
   display: none !important;
@@ -9074,7 +9081,7 @@ body:not(.ouvert):not(.peek):not(.banniere) #avMini .poussiere-m i {
   display: grid;
   gap: 12px;
 }
-body.edition-tache:has(#v-board.on) :is(#board, .principal, .saisie, .chips) {
+body.edition-tache:not(.banniere):has(#v-board.on) :is(#board, .principal, .compo, .chips) {
   display: none !important;
 }
 body.edition-tache .fiche.edition {
@@ -11749,6 +11756,366 @@ body.accord .demande .diff span {
     width: 62% !important;
   }
 }
+.compo {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 14px 0 0;
+}
+body.banniere .compo {
+  margin-top: 12px;
+}
+body.banniere:is(.accord, .reponse, .propos) .compo,
+body:is(.intro, .tuto) .compo {
+  display: none !important;
+}
+body.banniere.propos {
+  --W: 600px;
+}
+body.banniere.propos #corps > #propositions {
+  display: block !important;
+}
+body.ouvert .compo {
+  animation: monte .5s cubic-bezier(.3, 1.3, .4, 1) .1s both;
+}
+.compo .propose {
+  flex: none;
+  padding: 0 18px 0 15px;
+  height: 46px;
+  font-size: 13.5px;
+  white-space: nowrap;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(253, 191, 147, .17),
+      rgba(253, 191, 147, .08)) !important;
+  box-shadow: inset 0 0 0 1px rgba(253, 191, 147, .34) !important;
+  transition:
+    background .3s ease,
+    box-shadow .3s ease,
+    padding .45s cubic-bezier(.32, .72, 0, 1);
+}
+.compo .propose:hover {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(253, 191, 147, .25),
+      rgba(253, 191, 147, .13)) !important;
+  box-shadow: inset 0 0 0 1px rgba(253, 191, 147, .55) !important;
+}
+.compo .propose svg {
+  flex: none;
+  transition: transform .5s cubic-bezier(.32, .72, 0, 1);
+}
+.compo .propose:hover svg {
+  transform: rotate(18deg) scale(1.12);
+}
+.compo .propose.occupe svg {
+  animation: tourneP 2.4s linear infinite;
+}
+@keyframes tourneP {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.compo .saisie {
+  flex: 1;
+  min-width: 0;
+  margin: 0 !important;
+  min-height: 46px;
+  padding: 5px 5px 5px 6px !important;
+  align-items: flex-end;
+  border-radius: 23px;
+  box-sizing: border-box;
+  animation: none !important;
+}
+.compo textarea {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  background: none;
+  border: 0;
+  outline: 0;
+  color: var(--txt);
+  font: 400 14px/20px Poppins, system-ui;
+  padding: 8px 4px 8px 10px;
+  height: 36px;
+  max-height: 96px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -webkit-user-select: text;
+  user-select: text;
+  transition: height .28s cubic-bezier(.32, .72, 0, 1);
+}
+.compo textarea::placeholder {
+  color: rgba(235, 235, 245, .5);
+}
+.compo .btn {
+  height: 36px;
+  flex: none;
+  border-radius: 999px;
+}
+.compo #ajout {
+  font-size: 12.5px;
+  padding: 0 14px;
+}
+.compo .envoi {
+  width: 36px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  transition: transform .25s cubic-bezier(.32, .72, 0, 1), opacity .25s ease;
+}
+.compo .envoi svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.compo.sans-texte .envoi {
+  opacity: .38;
+}
+.compo .envoi.part svg {
+  animation: envoiPart .5s cubic-bezier(.32, .72, 0, 1);
+}
+@keyframes envoiPart {
+  45% {
+    transform: translateY(-16px);
+    opacity: 0;
+  }
+  46% {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+.ia-choix {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: none;
+  height: 36px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .07);
+  box-sizing: border-box;
+}
+.ia-choix[hidden] {
+  display: none;
+}
+.ia-choix button {
+  position: relative;
+  border: 0;
+  background: none;
+  color: rgba(235, 235, 245, .62);
+  font: 500 12.5px Poppins, system-ui;
+  padding: 0 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color .25s ease;
+}
+.ia-choix button[aria-checked=true] {
+  color: #fff;
+}
+.ia-choix i {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .17);
+  transition: transform .38s cubic-bezier(.32, .72, 0, 1);
+}
+.ia-choix.gpt i {
+  transform: translateX(100%);
+}
+.ia-choix button:focus-visible,
+.compo .propose:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.tag-gpt {
+  display: inline-block !important;
+  flex: none;
+  font: 600 10px/16px Poppins, system-ui !important;
+  color: #CFC4FF !important;
+  background: rgba(160, 140, 240, .18);
+  padding: 0 7px;
+  margin: 0 !important;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.ligne-t .tag-gpt {
+  margin: 0 0 4px !important;
+}
+.ligne-t .tag-rappel + .tag-gpt {
+  margin-left: 5px !important;
+}
+.ch-l .tag-gpt {
+  align-self: center;
+}
+.mascotte.ia-gpt .astro .peau {
+  fill: url(#mPeauGpt) !important;
+}
+.cc-plan {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #b7becb;
+  min-width: 0;
+}
+.cc-plan b {
+  flex: none;
+  font-weight: 600;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.cc-plan em {
+  font-style: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cc-plan i {
+  flex: none;
+  width: 64px;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, .12);
+  position: relative;
+  overflow: hidden;
+}
+.cc-plan i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  background: var(--accent);
+  transform: scaleX(var(--p, 0));
+  transform-origin: left;
+  transition: transform .6s cubic-bezier(.32, .72, 0, 1);
+}
+.cc.confiant .cc-plan i::after {
+  background: #30D158;
+}
+.cc.pause .cc-maint svg {
+  color: #b7becb !important;
+}
+.cc-pas.patiente i {
+  background: rgba(235, 235, 245, .45) !important;
+}
+#annonce.pause .an-ok circle {
+  stroke: rgba(235, 235, 245, .3);
+  fill: rgba(235, 235, 245, .08);
+}
+#annonce .an-p {
+  display: none;
+}
+#annonce.pause .an-ok path {
+  display: none;
+}
+#annonce.pause .an-ok .an-p {
+  display: inline;
+  stroke: #E6EAF2;
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+  animation: biFond .4s .2s ease both;
+}
+#annonce.pause .an-l1 em {
+  color: #C9D1DF;
+}
+#annonce.pause .an-barre {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(235, 235, 245, .12),
+      rgba(235, 235, 245, .5));
+}
+.u-ia {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .08);
+}
+.u-ia[hidden] {
+  display: none;
+}
+.u-ia button {
+  position: relative;
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  min-width: 48px;
+  font: 500 10.5px/15px Poppins, system-ui;
+  color: rgba(235, 235, 245, .6);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color .25s;
+}
+.u-ia button[aria-pressed=true] {
+  color: #fff;
+}
+.u-ia i {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc(50% - 2px);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .17);
+  transition: transform .38s cubic-bezier(.32, .72, 0, 1);
+}
+.u-ia.gpt i {
+  transform: translateX(100%);
+}
+.bc-usage.deux .u-txt small {
+  visibility: hidden;
+}
+.bc-usage.deux .u-txt {
+  padding-top: 5px;
+}
+.u-val {
+  transition: stroke-dashoffset .6s cubic-bezier(.32, .72, 0, 1), stroke .4s ease;
+}
+.u-barre i {
+  transition: width .6s cubic-bezier(.32, .72, 0, 1);
+}
+.source-d .ailleurs-d {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: rgba(235, 235, 245, .62);
+  font: 500 11px Poppins, system-ui;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+.source-d .ailleurs-d:hover {
+  color: #fff;
+}
+.source-d .ailleurs-d + .toujours {
+  margin-left: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .compo .propose.occupe svg {
+    animation: none;
+  }
+  .ia-choix i,
+  .u-ia i,
+  .cc-plan i::after {
+    transition: none;
+  }
+}
 </style>
 <script>window.__gen = 0;
 {
@@ -11771,7 +12138,7 @@ body.accord .demande .diff span {
   <div id="intro"><div class="in-etoiles"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><i class="in-halo"></i><i class="in-cercle"></i><i class="in-cercle d"></i><div class="in-masc"></div><div class="in-txt"><b class="in-titre"><span>A</span><span>s</span><span>t</span><span>r</span><span>o</span></b><em>Claude Code, right in your notch</em></div></div>
   <div id="tuto"></div>
   <div id="toast" role="status"></div>
-  <button id="annonce" type="button" aria-live="polite" title="Open this chat"><svg class="an-ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m7.8 12.4 2.8 2.8 5.6-5.9"/></svg><span class="an-txt"><span class="an-l1"><b id="annonceT"></b><em id="annonceM"></em></span><small id="annonceR"></small></span><span class="an-plus" id="annonceN"></span><i class="an-barre"></i></button>
+  <button id="annonce" type="button" aria-live="polite" title="Open this chat"><svg class="an-ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m7.8 12.4 2.8 2.8 5.6-5.9"/><path class="an-p" d="M10 8.6v6.8M14 8.6v6.8"/></svg><span class="an-txt"><span class="an-l1"><b id="annonceT"></b><em id="annonceM"></em></span><small id="annonceR"></small></span><span class="an-plus" id="annonceN"></span><i class="an-barre"></i></button>
   <div id="mini"><div id="avMini" class="mascotte"><svg viewBox="0 0 100 100" class="astro"><g class="corps"><path class="peau" d="M47 8 Q49 9 55 30 C70 32 82 43 85 57 L97 74 Q96 76 80 73 C72 88 58 94 44 93 C25 92 12 79 12 61 C12 48 20 38 30 30 Z"/><g class="yeux"><rect class="oeil" x="35" y="47" width="9" height="19" rx="4.5" transform="rotate(24 39.5 56.5)"/><rect class="oeil" x="52" y="51" width="9" height="19" rx="4.5" transform="rotate(24 56.5 60.5)"/></g><path class="content" d="M34 58 q6 -7 12 0 M51 62 q6 -7 12 0"/></g><g class="zz"><text x="78" y="22">z</text><text x="88" y="12">z</text></g><g class="etincelles"><circle cx="18" cy="20" r="3"/><circle cx="88" cy="40" r="2.4"/><circle cx="14" cy="80" r="2"/></g><g class="outils"><circle class="o1" cx="92" cy="30" r="4"/><circle class="o2" cx="92" cy="30" r="3"/><circle class="o3" cx="92" cy="30" r="2.4"/></g><g class="attente-p"><circle cx="70" cy="14" r="3"/><circle cx="80" cy="14" r="3"/><circle cx="90" cy="14" r="3"/></g><text class="exclam" x="84" y="20">!</text></svg></div><div id="etatMini"><div id="reviewMini" role="img" aria-label="Finished tasks to review" title="Finished tasks to review" hidden></div><span></span><b class="pilule"><svg class="gl-liste" viewBox="0 0 24 24"><path d="M6 7h12M6 12h12M6 17h7"/></svg><em class="compte"></em><em class="filet"></em><i></i><i></i><i></i><i></i><i></i><svg class="gl-ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg><svg class="gl-alerte" viewBox="0 0 24 24"><path d="M12 4v10M12 19v.5"/></svg></b></div></div>
   <div id="peek"><b></b><span></span></div>
   <div id="depot"><div class="cadre" data-cle="shelf"><svg viewBox="0 0 24 24"><path d="M4 13.5 6.2 6.6A2 2 0 0 1 8.1 5.2h7.8a2 2 0 0 1 1.9 1.4L20 13.5"/><path d="M4 13.5h4.5l1.2 2h4.6l1.2-2H20v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg><div><b id="depotShelfT">Drop to Shelf</b><span>It waits here until you need it</span></div></div><div class="cadre" data-cle="analyse"><svg viewBox="0 0 24 24"><path d="M12 3.5l1.9 5.2 5.3 1.8-5.3 1.8L12 17.5l-1.9-5.2-5.3-1.8 5.3-1.8z"/></svg><div><b>Analyse the post</b><span>Astro writes your version</span></div></div><div class="dmsg"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg><div><b id="depotT"></b><span id="depotS"></span></div></div></div>
@@ -11787,7 +12154,7 @@ body.accord .demande .diff span {
       <div class="ban-cartes v3">
         <div class="bc bc-agents" data-ouvrir="board"><div class="pile-masc" id="pileMasc"></div><div class="bc-masc mascotte" id="avBan"><svg viewBox="0 0 100 100" class="astro"><g class="corps"><path class="peau" d="M47 8 Q49 9 55 30 C70 32 82 43 85 57 L97 74 Q96 76 80 73 C72 88 58 94 44 93 C25 92 12 79 12 61 C12 48 20 38 30 30 Z"/><g class="yeux"><rect class="oeil" x="35" y="47" width="9" height="19" rx="4.5" transform="rotate(24 39.5 56.5)"/><rect class="oeil" x="52" y="51" width="9" height="19" rx="4.5" transform="rotate(24 56.5 60.5)"/></g><path class="content" d="M34 58 q6 -7 12 0 M51 62 q6 -7 12 0"/></g><g class="zz"><text x="78" y="22">z</text><text x="88" y="12">z</text></g><g class="etincelles"><circle cx="18" cy="20" r="3"/><circle cx="88" cy="40" r="2.4"/><circle cx="14" cy="80" r="2"/></g><g class="outils"><circle class="o1" cx="92" cy="30" r="4"/><circle class="o2" cx="92" cy="30" r="3"/><circle class="o3" cx="92" cy="30" r="2.4"/></g><g class="attente-p"><circle cx="70" cy="14" r="3"/><circle cx="80" cy="14" r="3"/><circle cx="90" cy="14" r="3"/></g><text class="exclam" x="84" y="20">!</text></svg></div><b id="bcAgents">All quiet</b></div>
         <div class="bc bc-mus vide" id="bcMus"><button class="mu-pochette" id="muP" data-mu="ouvrir" title="Open"><svg viewBox="0 0 24 24"><path d="M9 17.5V6.5l10-2v11"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg></button><div class="mu-droite"><button class="mu-src" id="muSrc" data-mu="sources" title="Choose what Astro controls"><span class="mu-eq"><i></i><i></i><i></i></span><em id="muApp">Now playing</em><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><b id="muT">Nothing playing</b><span id="muA">Spotify, YouTube or a podcast</span><div class="mu-ctl"><button data-mu="precedent" id="muPrec" title="Previous"><svg viewBox="0 0 24 24"><path d="M7 6v12M18 6.5v11L9.5 12z"/></svg></button><button data-mu="moins" id="muMoins" class="saut" title="Back 15 seconds" hidden><svg viewBox="0 0 24 24"><path d="M12 4.5a8 8 0 1 1-7.4 5M12 4.5 9 2M12 4.5 9 7"/><text x="12" y="15.2" text-anchor="middle">15</text></svg></button><button data-mu="lecture" class="mu-play" id="muPlay" title="Play or pause"><svg viewBox="0 0 24 24" class="mu-i-play"><path d="M8 5.5v13l10.5-6.5z"/></svg><svg viewBox="0 0 24 24" class="mu-i-pause"><path d="M8.5 6v12M15.5 6v12"/></svg></button><button data-mu="plus" id="muPlus" class="saut" title="Forward 15 seconds" hidden><svg viewBox="0 0 24 24"><path d="M12 4.5a8 8 0 1 0 7.4 5M12 4.5 15 2M12 4.5 15 7"/><text x="12" y="15.2" text-anchor="middle">15</text></svg></button><button data-mu="suivant" id="muSuiv" title="Next"><svg viewBox="0 0 24 24"><path d="M17 6v12M6 6.5v11l8.5-5.5z"/></svg></button><span class="mu-temps" id="muTps"></span></div><button class="mu-trouver" data-mu="sources">Find open videos</button></div><div class="mu-barre" id="muBarre" data-mu="position" hidden><i id="muB"></i></div><div class="mu-liste" id="muListe" hidden></div></div>
-        <div class="bc bc-usage" id="bcUsage"><div class="u-haut"><div class="u-anneau"><svg viewBox="0 0 48 48"><circle class="u-fond" cx="24" cy="24" r="20"/><circle class="u-val" id="usC" cx="24" cy="24" r="20"/></svg><em id="usCt">--</em></div><div class="u-txt"><small>5-hour limit</small><b id="usCl">Reading</b><span id="usCs">your Claude limits</span></div></div><div class="u-bas"><div class="u-lig"><small>Weekly</small><small id="usWt">--</small></div><div class="u-barre"><i id="usW"></i></div></div></div>
+        <div class="bc bc-usage" id="bcUsage"><span class="u-ia" id="usIa" hidden><i aria-hidden="true"></i><button type="button" data-uia="claude" aria-pressed="true">Claude</button><button type="button" data-uia="gpt" aria-pressed="false">GPT</button></span><div class="u-haut"><div class="u-anneau"><svg viewBox="0 0 48 48"><circle class="u-fond" cx="24" cy="24" r="20"/><circle class="u-val" id="usC" cx="24" cy="24" r="20"/></svg><em id="usCt">--</em></div><div class="u-txt"><small>5-hour limit</small><b id="usCl">Reading</b><span id="usCs">your limits</span></div></div><div class="u-bas"><div class="u-lig"><small>Weekly</small><small id="usWt">--</small></div><div class="u-barre"><i id="usW"></i></div></div></div>
       </div>
     </div>
     <div class="barre"><div id="av" class="mascotte"><svg viewBox="0 0 100 100" class="astro"><g class="corps"><path class="peau" d="M47 8 Q49 9 55 30 C70 32 82 43 85 57 L97 74 Q96 76 80 73 C72 88 58 94 44 93 C25 92 12 79 12 61 C12 48 20 38 30 30 Z"/><g class="yeux"><rect class="oeil" x="35" y="47" width="9" height="19" rx="4.5" transform="rotate(24 39.5 56.5)"/><rect class="oeil" x="52" y="51" width="9" height="19" rx="4.5" transform="rotate(24 56.5 60.5)"/></g><path class="content" d="M34 58 q6 -7 12 0 M51 62 q6 -7 12 0"/></g><g class="zz"><text x="78" y="22">z</text><text x="88" y="12">z</text></g><g class="etincelles"><circle cx="18" cy="20" r="3"/><circle cx="88" cy="40" r="2.4"/><circle cx="14" cy="80" r="2"/></g><g class="outils"><circle class="o1" cx="92" cy="30" r="4"/><circle class="o2" cx="92" cy="30" r="3"/><circle class="o3" cx="92" cy="30" r="2.4"/></g><g class="attente-p"><circle cx="70" cy="14" r="3"/><circle cx="80" cy="14" r="3"/><circle cx="90" cy="14" r="3"/></g><text class="exclam" x="84" y="20">!</text></svg></div>
@@ -11798,8 +12165,8 @@ body.accord .demande .diff span {
     <div class="vue on" id="v-board"><div class="board" id="board"></div><div id="detail"></div></div>
     <div class="vue" id="v-reglages"></div><div id="calTete" hidden></div><div class="vue" id="v-chats"></div><div class="vue" id="v-shelf"></div><div class="vue" id="v-today"></div>
     <div class="vue" id="v-activity"><div class="fil" id="fil"></div></div>
-    <div class="principal"><button class="propose" data-n="0" id="propose"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 2l1.8 5.6L19.5 9l-5.7 1.5L12 16l-1.8-5.5L4.5 9l5.7-1.4z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Propose today's tasks</span></button></div>
-    <form class="saisie" id="form"><input id="champ" placeholder="Add a task for Astro…" autocomplete="off" spellcheck="false"><button class="btn gris" type="submit" title="Add to To do (⏎)">Add</button><button class="btn orange" type="button" id="maintenant" title="Run now (⌘⏎)">Run now</button></form>
+    <form class="compo" id="form" aria-label="Ask for work"><button class="propose" type="button" data-n="0" id="propose" title="Reads your reminders and your day, then offers tasks it can do for you"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 5.6L19.5 9l-5.7 1.5L12 16l-1.8-5.5L4.5 9l5.7-1.4z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Propose my day</span></button>
+      <div class="saisie"><span class="ia-choix" id="iaChoix" role="radiogroup" aria-label="Who does it" hidden><i aria-hidden="true"></i><button type="button" role="radio" data-ia="claude">Claude</button><button type="button" role="radio" data-ia="gpt">GPT</button></span><textarea id="champ" rows="1" placeholder="Ask Claude to do something…" aria-label="Ask for something" autocomplete="off" spellcheck="false"></textarea><button class="btn gris" type="button" id="ajout" title="Keep it in To do (⌘⏎)">Later</button><button class="btn orange envoi" type="submit" id="maintenant" title="Send (⏎)" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5.5M6 11l6-6 6 6"/></svg></button></div></form>
     <div class="raccourcis"><span><kbd>⏎</kbd> add</span><span><kbd>⌘⏎</kbd> do it now</span><span><kbd>esc</kbd> close</span></div>
   </div>
 </div>
@@ -11837,7 +12204,7 @@ if (new URLSearchParams(location.search).get("ilot") === "1") document.documentE
   const peau = (id, c) => g(id, 0.38, 0.3, 0.8, [[0, c[0]], [0.36, c[1]], [0.72, c[2]], [1, c[3]]]);
   document.body.insertAdjacentHTML("afterbegin", `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
     ${peau("mPeau", ["#FFFFFF", "#F7F8FA", "#D8DFEA", "#929DAD"])}${peau("mPeauChaud", ["#FFF3E4", "#FFD3AA", "#F2A66C", "#D27D44"])}
-    ${peau("mPeauGris", ["#F4EEE8", "#D3C7BA", "#AE9F90", "#8C7D6E"])}${peau("mPeauBleu", ["#F6F9FF", "#D3E2FF", "#A2BBEA", "#7890C8"])}
+    ${peau("mPeauGris", ["#F4EEE8", "#D3C7BA", "#AE9F90", "#8C7D6E"])}${peau("mPeauGpt", ["#F7F4FF", "#DAD1FA", "#B0A2E6", "#8374C0"])}${peau("mPeauBleu", ["#F6F9FF", "#D3E2FF", "#A2BBEA", "#7890C8"])}
     ${g("mReflet", 0.35, 0.26, 0.32, [[0, "#fff", 0.95], [0.4, "#fff", 0.38], [1, "#fff", 0]])}
     <linearGradient id="mOmbre" x1="0" y1="0" x2="0" y2="1"><stop offset=".48" stop-color="#3E4660" stop-opacity="0"/><stop offset="1" stop-color="#3E4660" stop-opacity=".3"/></linearGradient>
     <linearGradient id="mOeil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B332C"/><stop offset="1" stop-color="#0C0A09"/></linearGradient>
@@ -11884,6 +12251,7 @@ const avMini = av;
 let etat = { cartes: [], taches: [], messages: [] }, ouvert = false, peek = false, vue = "board", choisie = null;
 let minuteurBan = 0, cartesVues = /* @__PURE__ */ new Set(), ongletActif = "todo", banniere = false, ecartees = /* @__PURE__ */ new Set(), versionVue = null, cacheToday = "", cacheFil = "", repondues = /* @__PURE__ */ new Set(), htmlFiche = null, chatsOuverts = /* @__PURE__ */ new Set(), fermetureAccord = false, fermerApresAccord = false, retour = false, sugAvant = null, modeAccord = false, vusFinis = null, vusErreurs = null, vuesDemandes = /* @__PURE__ */ new Map(), peekAuto = 0;
 const cartes = () => etat.cartes || [];
+const gptLa = () => !!etat.gpt?.installe && etat.gpt.connecte !== false, nomIA = (x) => x?.ia === "gpt" ? "GPT" : "Claude", claudeHors = () => ["absent", "deconnecte"].includes(etat.sonde?.etat), iaVoulue = () => gptLa() && (reg.ia === "gpt" || claudeHors()) ? "gpt" : "claude", iaCarte = (c) => c.ia || iaVoulue(), tagIA = (x) => x?.ia === "gpt" ? '<span class="tag-gpt">GPT</span>' : "", nomPlan = (p) => p?.total ? `${p.fait} of ${p.total}` : "";
 const tacheDe = (c) => (etat.taches || []).find((t) => t.id === c.tacheId);
 const demandes = () => [...(etat.demandes || []).filter((d) => d.statut === "attente" && !repondues.has(d.id) && d.id !== demTenue?.id), ...demTenue ? [demTenue] : []].sort((a, b) => String(a.cree).localeCompare(String(b.cree)));
 const travaille = () => cartes().some((c) => c.colonne === "doing" && !(["app", "chat"].includes(c.mode) && !c.session)) || (etat.taches || []).some((t) => /running|queued/.test(t.statut)) || etat.regard?.statut === "looking" || (etat.chats || []).length > 0;
@@ -12194,7 +12562,7 @@ function rendre() {
   const st = dem.length ? "notifying" : Date.now() < joieJusqua ? "happy" : enFile ? "waiting" : w ? "working" : calme() && !ouvert && !peek ? "sleeping" : todo.some((c) => c.origine === "duet") ? "curious" : "idle";
   if (dem.length || st === "happy" || Date.now() > reactionJusqua) etatMascotte(st);
   const d0 = doing[0], t0 = d0 && tacheDe(d0);
-  const ap = dem.length ? [dem[0].questions ? "Claude asks you" : dem[0].plan != null ? "Plan ready for your OK" : `${dem[0].chat || "Claude"} wants to use ${dem[0].outil}`, dem[0].resume] : d0 ? [d0.titre, t0?.etapes?.at(-1)?.texte || "Starting…"] : finiRecent ? [`Done: ${finiRecent.titre}`, (finiRecent.resultat || "").split("\n")[0]] : todo[0] ? [`${todo.length} in To do`, todo[0].titre] : ["All quiet", "⌃⌥D to give Astro a task"];
+  const ap = dem.length ? [dem[0].questions ? `${nomIA(dem[0])} asks you` : dem[0].plan != null ? "Plan ready for your OK" : `${dem[0].chat || nomIA(dem[0])} wants to use ${dem[0].outil}`, dem[0].resume] : d0 ? [d0.titre, t0?.etapes?.at(-1)?.texte || "Starting…"] : finiRecent ? [`Done: ${finiRecent.titre}`, (finiRecent.resultat || "").split("\n")[0]] : todo[0] ? [`${todo.length} in To do`, todo[0].titre] : ["All quiet", "⌃⌥D to give Astro a task"];
   $("peek").querySelector("b").textContent = ap[0];
   $("peek").querySelector("span").textContent = ap[1];
   const h0 = heureLocale(), tbj = etat.derniere?.tableau || {};
@@ -12245,6 +12613,7 @@ function rendre() {
     $("bcAgents").classList.toggle("orange", dem.length > 0);
     $("bcAgents").classList.toggle("vert", !dem.length && done.length > 0);
     rendreUsage(etat.usage);
+    rendreIA();
   }
   if ((etat.propositions || []).length) {
     rendrePropositions();
@@ -12276,7 +12645,7 @@ document.addEventListener("mouseup", () => setTimeout(() => {
 }, 0), true);
 const choixQ = {}, autreQ = {}, retourPlan = {}, vuA = {}, retourCarte = {};
 let affichees = [], verrouJusqua = 0;
-const sourceDem = (d, infini) => d.origine === "chat" || d.carte ? `<div class="source-d"><span class="anim-d"><i></i><i></i><i></i></span>${esc(d.chat || d.titre?.split(" wants")[0] || "Claude")}${infini && teteLisible() ? `<span class="tete-l" title="Nod to allow, shake to deny">${icoTete}</span>` : ""}${infini && d.origine === "chat" && d.session ? `<button class="toujours" data-infini="${d.id}" title="Auto-allow every tool in this chat, commands and file edits included, until you turn it off or Astro quits. Questions and plans still ask you.">∞ Always allow this chat</button>` : ""}</div>` : "";
+const sourceDem = (d, infini) => d.origine === "chat" || d.carte ? `<div class="source-d"><span class="anim-d"><i></i><i></i><i></i></span>${esc(d.chat || d.titre?.split(" wants")[0].replace(/\s*·\s*$/, "") || nomIA(d))}${tagIA(d)}${infini && teteLisible() ? `<span class="tete-l" title="Nod to allow, shake to deny">${icoTete}</span>` : ""}${d.ia === "gpt" && d.origine === "chat" ? `<button class="ailleurs-d" data-passer="${d.id}" title="GPT asks you in its own window instead">Answer in GPT</button>` : ""}${infini && d.origine === "chat" && d.session ? `<button class="toujours" data-infini="${d.id}" title="Auto-allow every tool in this chat, commands and file edits included, until you turn it off or Astro quits. Questions and plans still ask you.">∞ Always allow this chat</button>` : ""}</div>` : "";
 const detOuverts = /* @__PURE__ */ new Set();
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-detail]");
@@ -12311,8 +12680,8 @@ function demandeHtml(d) {
       <div class="q-opts">${q2.options.map((o) => `<button class="q-opt ${pris.includes(o.label) ? "on" : ""}" data-q="${d.id}" data-qi="${qi}" data-opt="${esc(o.label)}" aria-pressed="${pris.includes(o.label)}" ${o.description ? `title="${esc(o.description)}"` : ""}>${q2.multiple ? '<i class="q-case"></i>' : ""}${esc(o.label)}</button>`).join("")}</div>
       <input class="q-autre" data-q="${d.id}" data-qi="${qi}" placeholder="Something else…" value="${esc(autreQ[d.id]?.[qi] || "")}"></div>`;
     }).join("");
-    return `<div class="demande choix-d" data-id="${d.id}">${sourceDem(d)}<div class="t"><b>${d.questions.length > 1 ? `Claude asks you ${d.questions.length} questions` : "Claude asks you"}</b>${qs}</div>
-      <div class="barre-d"><button class="btn rouge" data-passer="${d.id}" title="Leave it to Claude's own question box">Answer in Claude</button><button class="btn vert" data-repondre="${d.id}">Send answer</button></div></div>`;
+    return `<div class="demande choix-d" data-id="${d.id}">${sourceDem(d)}<div class="t"><b>${d.questions.length > 1 ? `${nomIA(d)} asks you ${d.questions.length} questions` : `${nomIA(d)} asks you`}</b>${qs}</div>
+      <div class="barre-d"><button class="btn rouge" data-passer="${d.id}" title="Leave it to ${nomIA(d)}'s own question box">Answer in ${nomIA(d)}</button><button class="btn vert" data-repondre="${d.id}">Send answer</button></div></div>`;
   }
   if (d.plan != null) return `<div class="demande choix-d plan-d" data-id="${d.id}">${sourceDem(d)}<div class="t"><b>Plan ready for your OK</b><div class="plan-txt">${esc(d.plan)}</div>
       <textarea class="plan-retour" data-plan="${d.id}" rows="2" placeholder="What should change? Only needed for Keep planning">${esc(retourPlan[d.id] || "")}</textarea></div>
@@ -12387,11 +12756,11 @@ const ico = {
 function ligneHtml(c) {
   const t = tacheDe(c), dep = ouverte === c.id;
   const actions = c.colonne === "todo" ? `<button class="act-run" data-col="doing" title="Run">${ico.run}<span>Run</span></button>` : c.colonne === "doing" ? `<button class="mini" data-col="todo" title="Stop">${ico.stop}</button>` : c.copie ? `<button class="act-run" data-ouvrir="board" data-carte="${c.id}" title="See the diff, then Apply or Discard"><span>Review changes</span></button>` : `<button class="mini ok" data-archiver="${c.id}" title="Mark as done">${ico.ok}</button>`;
-  const sous = c.colonne === "doing" ? `<span class="etape">${esc(c.mode === "chat" ? "Open in a Claude chat" : c.mode === "app" ? c.session ? "Working in the Claude app" : "Press Enter in the new Claude chat" : t?.etapes?.at(-1)?.texte || c.etape || (t?.statut === "queued" ? "Waiting its turn" : "Starting"))}</span>` : c.colonne === "done" ? `<span class="res">${(c.fichiers || []).length ? `<i class="pp-mini">${c.fichiers.length} file${c.fichiers.length > 1 ? "s" : ""}</i> ` : ""}${esc((c.resultat || "").split("\n")[0])}</span>` : c.erreur ? `<span class="err">${esc(c.erreur)}</span>` : "";
+  const sous = c.colonne === "doing" ? `<span class="etape">${esc(c.mode === "chat" ? `Open in a ${nomIA(c)} chat` : c.mode === "app" ? c.session ? `Working in the ${nomIA(c)} app` : `Press Enter in the new ${nomIA(c)} chat` : t?.etapes?.at(-1)?.texte || c.etape || (t?.statut === "queued" ? "Waiting its turn" : "Starting"))}</span>` : c.colonne === "done" ? `<span class="res">${(c.fichiers || []).length ? `<i class="pp-mini">${c.fichiers.length} file${c.fichiers.length > 1 ? "s" : ""}</i> ` : ""}${esc((c.resultat || "").split("\n")[0])}</span>` : c.erreur ? `<span class="err">${esc(c.erreur)}</span>` : "";
   const neuve = !cartesVues.has(c.id + c.colonne);
   cartesVues.add(c.id + c.colonne);
   return `<div class="ligne-t ${neuve ? "neuve" : "deja"} ${c.colonne} ${dep ? "dep" : ""}" data-id="${c.id}">
-    <div class="haut"><i class="pastille ${c.origine === "duet" ? "duet" : c.origine === "rappel" ? "rappel" : ""}"></i><div class="txt">${c.origine === "rappel" ? `<span class="tag-rappel">Reminder · ${esc((c.detail || "").split(":")[0])}</span>` : ""}<b>${esc(c.titre)}</b>${sous}${c.apres && c.colonne === "todo" ? `<span class="apres">Starts after: ${esc(cartes().find((x) => x.id === c.apres)?.titre || "previous task")}</span>` : ""}</div>
+    <div class="haut"><i class="pastille ${c.origine === "duet" ? "duet" : c.origine === "rappel" ? "rappel" : ""}"></i><div class="txt">${c.origine === "rappel" ? `<span class="tag-rappel">Reminder · ${esc((c.detail || "").split(":")[0])}</span>` : ""}${tagIA(c)}<b>${esc(c.titre)}</b>${sous}${c.apres && c.colonne === "todo" ? `<span class="apres">Starts after: ${esc(cartes().find((x) => x.id === c.apres)?.titre || "previous task")}</span>` : ""}</div>
       ${c.minutes ? `<span class="min">${c.minutes} min</span>` : ""}${actions}</div>
     ${dep && !enColonnes ? `<div class="corps-t">
       ${c.detail ? `<p><em>Why</em>${esc(c.detail)}</p>` : ""}${c.livrable ? `<p><em>Ready</em>${esc(c.livrable)}</p>` : ""}
@@ -12403,12 +12772,12 @@ function ligneHtml(c) {
 }
 function rendreBoard(todo, doing, done) {
   const total = todo.reduce((a, c2) => a + (c2.minutes || 0), 0);
-  const attente = etat.suggestion?.statut === "running" ? `<div class="attente"><span></span><span></span><small>Claude is reading your day</small></div>` : "";
+  const attente = etat.suggestion?.statut === "running" ? `<div class="attente"><span></span><span></span><small>Reading your day</small></div>` : "";
   const col = (id, titre, liste, vide, extra = "") => `<div class="colonne" data-col="${id}"><div class="tete-col">${icoCol(id)}<b>${titre}</b><em>${liste.length}</em>${extra}</div>
     <div class="pile">${id === "todo" ? attente : ""}${liste.slice(0, toutVoir ? 99 : 6).map(ligneHtml).join("") || (id === "todo" && attente ? "" : `<div class="vide">${vide}</div>`)}${liste.length > 6 && !toutVoir ? `<button class="voir" data-voir>+${liste.length - 6} more</button>` : ""}</div></div>`;
   const attenteVous = demandes();
   const colAttente = false ? `<div class="colonne" data-col="wait"><div class="tete-col">${icoCol("wait")}<b>Waiting on you</b><em>${attenteVous.length}</em></div><div class="pile">${attenteVous.map((d) => `<div class="ligne-t wait demande-c"><div class="haut"><div class="txt"><b>${esc(d.titre || "Astro wants to " + d.outil)}</b><span class="code">${esc(d.resume)}</span></div></div><div class="choix"><button class="btn vert" data-accord="${d.id}">Allow</button><button class="btn rouge" data-refus="${d.id}">Deny</button></div></div>`).join("")}</div></div>` : "";
-  const h = `<div class="colonnes">${col("todo", "To do", todo, "Nothing to do. Type a task below, or press Propose today's tasks.", total ? `<span class="charge">${total} min</span>` : "")}${col("doing", "Running", doing, "Press Run, or drag a task here.")}${colAttente}${col("done", "Review", done, "Prepared work waits here for your OK.")}</div>`;
+  const h = `<div class="colonnes">${col("todo", "To do", todo, "Nothing to do. Ask for something below, or press Propose my day.", total ? `<span class="charge">${total} min</span>` : "")}${col("doing", "Running", doing, "Press Run, or drag a task here.")}${colAttente}${col("done", "Review", done, "Prepared work waits here for your OK.")}</div>`;
   const cle = h.replace(/<span class="etape">[^<]*<\/span>/g, "");
   if (glisseEnCours) {
   } else if (cle !== htmlBoard) {
@@ -12434,18 +12803,18 @@ function rendreBoard(todo, doing, done) {
     <label class="ed-champ"><span>Task</span><textarea id="edTitre" rows="1">${esc(c.titre)}</textarea></label>
     <label class="ed-champ"><span>Context for Astro <small>(optional)</small></span><textarea id="edDetail" rows="3" placeholder="Anything Astro should know: files, links, what done looks like">${esc(c.detail || "")}</textarea></label>
     <label class="ed-champ ed-court"><span>Estimate <small>(minutes, optional)</small></span><input id="edMinutes" type="number" min="1" max="600" step="1" value="${c.minutes || ""}"></label>
-    ${c.origine === "rappel" ? '<p class="ed-note">This only changes the task in Astro. The reminder in Apple Reminders keeps its text.</p>' : ""}</div>` : c ? `<div class="fiche ${c.colonne}"><div class="fiche-tete"><i class="pastille ${c.origine === "duet" ? "duet" : c.origine === "rappel" ? "rappel" : ""}"></i><b>${esc(c.titre)}</b>${c.minutes ? `<span class="min">${c.minutes} min</span>` : ""}<button class="mini" data-fermer title="Close">${ico.x}</button></div>
-    ${c.erreur && c.colonne === "todo" ? `<p class="err-fiche">${esc(c.erreur)}${/isn't installed/.test(c.erreur) ? ' <button class="btn vert" data-cli="installer">Install Claude Code</button>' : /signed out/.test(c.erreur) ? ' <button class="btn vert" data-cli="connexion">Sign in</button>' : ""}</p>` : ""}
+    ${c.origine === "rappel" ? '<p class="ed-note">This only changes the task in Astro. The reminder in Apple Reminders keeps its text.</p>' : ""}</div>` : c ? `<div class="fiche ${c.colonne}"><div class="fiche-tete"><i class="pastille ${c.origine === "duet" ? "duet" : c.origine === "rappel" ? "rappel" : ""}"></i><b>${esc(c.titre)}</b>${tagIA(c)}${c.minutes ? `<span class="min">${c.minutes} min</span>` : ""}<button class="mini" data-fermer title="Close">${ico.x}</button></div>
+    ${c.erreur && c.colonne === "todo" ? `<p class="err-fiche">${esc(c.erreur)}${/isn't installed/.test(c.erreur) ? ' <button class="btn vert" data-cli="installer">Install Claude Code</button>' : /GPT is signed out/.test(c.erreur) ? ' <button class="btn vert" data-gpt="connexion">Sign in</button>' : /signed out/.test(c.erreur) ? ' <button class="btn vert" data-cli="connexion">Sign in</button>' : ""}</p>` : ""}
     ${c.detail ? `<p><em>Why</em>${esc(c.detail)}</p>` : ""}${c.livrable ? `<p><em>Ready</em>${esc(c.livrable)}</p>` : ""}
     ${c.resultat ? `<div class="rendu">${md(c.resultat)}</div>` : ""}
-    ${c.colonne === "doing" && ["app", "chat"].includes(c.mode) && !c.session ? `<p>${c.mode === "chat" ? "This task is in a Claude chat. Astro cannot see that chat, so tell it when the work is done." : "The task is typed in a new Claude Code chat. Press Enter there and Astro follows it."}</p><div class="barre-t"><button class="btn gris" data-col="todo" data-id-carte="${c.id}">Back to To do</button>${c.mode === "chat" ? `<button class="btn vert" data-col="archive" data-id-carte="${c.id}">Mark as done</button>` : `<button class="btn gris" data-app="${c.id}" data-ou="code">Open it again</button>`}</div>` : c.colonne === "doing" ? (() => {
+    ${c.colonne === "doing" && ["app", "chat"].includes(c.mode) && !c.session ? `<p>${c.mode === "chat" ? "This task is in a chat of its own. Astro cannot see that chat, so tell it when the work is done." : `The task is typed in a new ${nomIA(c)} chat. Press Enter there and Astro follows it.`}</p><div class="barre-t"><button class="btn gris" data-col="todo" data-id-carte="${c.id}">Back to To do</button>${c.mode === "chat" ? `<button class="btn vert" data-col="archive" data-id-carte="${c.id}">Mark as done</button>` : `<button class="btn gris" data-app="${c.id}" data-ou="code">Open it again</button>`}</div>` : c.colonne === "doing" ? (() => {
     const t = tacheDe(c), et = (t?.etapes || []).slice(-6);
     return `<div class="direct"><div class="direct-tete"><span class="anim-d"><i></i><i></i><i></i></span><b>Live</b><span>what Astro is doing right now</span><button class="btn gris" data-col="todo" data-id-carte="${c.id}">Stop</button></div><ol>${et.map((x, i) => `<li class="${i === et.length - 1 ? "derniere" : ""}">${esc(x.texte)}</li>`).join("") || '<li class="derniere">Starting…</li>'}</ol>${t?.pensee ? `<p class="pensee">${esc(t.pensee)}</p>` : ""}</div>`;
   })() : ""}
     ${c.colonne === "done" || c.colonne === "archive" ? preuve(c) : ""}
     ${c.colonne === "done" && c.diff ? vueDiff(c) : ""}
     ${c.colonne === "done" ? `<div class="retour-l"><input data-retour-champ="${c.id}" value="${esc(retourCarte[c.id] || "")}" placeholder="Ask for changes: Astro picks the task up where it left off"><button class="btn gris" data-retour="${c.id}">Send</button></div>` : ""}
-    <div class="barre-t">${c.colonne === "todo" ? `<button class="btn orange" data-col="doing" data-id-carte="${c.id}">${c.erreur ? "Try again" : "Run"}</button><button class="btn gris" data-editer="${c.id}">Edit</button><button class="btn gris" data-app="${c.id}" data-ou="code" title="Opens a new Claude Code chat with this task typed in. You press Enter, Astro follows it.">Open in Claude Code</button><button class="btn gris" data-app="${c.id}" data-ou="chat" title="Opens a normal Claude chat with this task typed in. You press Enter. Astro can't follow it.">Open in Claude chat</button>` : ""}${c.colonne === "done" && c.copie ? `<button class="btn vert" data-appliquer="${c.id}">Apply changes</button><button class="btn rouge" data-jeter="${c.id}">Discard</button>` : ""}${c.colonne === "done" && !c.copie ? `<button class="btn vert" data-copier="${c.id}">Copy</button><button class="btn gris" data-archiver="${c.id}">Mark as done</button>` : ""}${c.session ? `<button class="btn gris" data-claude="${c.id}">${c.colonne === "doing" ? c.ouvrirQuandFini ? "Opens when done" : "Open chat when done" : "Open chat"}</button>` : ""}${c.colonne === "done" ? `<button class="btn gris" data-relancer="${c.id}">Run again</button>` : ""}
+    <div class="barre-t">${c.colonne === "todo" ? `<button class="btn orange" data-col="doing" data-id-carte="${c.id}">${c.erreur ? "Try again" : "Run"}</button>${iaCarte(c) === "gpt" ? `<button class="btn gris" data-col="doing" data-id-carte="${c.id}" data-avec="claude">Run with Claude</button>` : gptLa() ? `<button class="btn gris" data-col="doing" data-id-carte="${c.id}" data-avec="gpt">Run with GPT</button>` : ""}<button class="btn gris" data-editer="${c.id}">Edit</button>${iaCarte(c) === "gpt" ? etat.gpt?.app ? `<button class="btn gris" data-app="${c.id}" data-ou="code" data-ia-app="gpt" title="Opens a new chat in the ChatGPT app with this task typed in. You press Enter.">Open in ChatGPT</button>` : "" : `<button class="btn gris" data-app="${c.id}" data-ou="code" data-ia-app="claude" title="Opens a new Claude Code chat with this task typed in. You press Enter, Astro follows it.">Open in Claude Code</button><button class="btn gris" data-app="${c.id}" data-ou="chat" data-ia-app="claude" title="Opens a normal Claude chat with this task typed in. You press Enter. Astro can't follow it.">Open in Claude chat</button>`}` : ""}${c.colonne === "done" && c.copie ? `<button class="btn vert" data-appliquer="${c.id}">Apply changes</button><button class="btn rouge" data-jeter="${c.id}">Discard</button>` : ""}${c.colonne === "done" && !c.copie ? `<button class="btn vert" data-copier="${c.id}">Copy</button><button class="btn gris" data-archiver="${c.id}">Mark as done</button>` : ""}${c.session ? `<button class="btn gris" data-claude="${c.id}">${c.colonne === "doing" ? c.ouvrirQuandFini ? "Opens when done" : "Open chat when done" : "Open chat"}</button>` : ""}${c.colonne === "done" ? `<button class="btn gris" data-relancer="${c.id}">Run again</button>` : ""}
       <span class="sep"></span>${c.colonne === "todo" && c.origine === "duet" ? `<button class="btn gris" data-rejeter-fiche="${c.id}">Not useful</button>` : `<button class="btn gris" data-suppr="${c.id}">Remove</button>`}</div></div>` : "";
   if (dh !== htmlFiche) {
     const ch = document.activeElement?.dataset?.retourChamp ? document.activeElement : null, val = ch?.value, pos = ch?.selectionStart;
@@ -12612,10 +12981,11 @@ document.addEventListener("mouseup", (e) => {
   else son("retire");
 });
 let clicApresGlisse = 0;
-async function deplacer(id, colonne, x, y) {
+async function deplacer(id, colonne, x, y, ia) {
   const c = cartes().find((k) => k.id === id);
   if (!c || c.colonne === colonne) return;
   c.colonne = colonne;
+  if (ia) c.ia = ia;
   htmlBoard = "";
   rendre();
   if (colonne === "doing") {
@@ -12625,7 +12995,7 @@ async function deplacer(id, colonne, x, y) {
     reaction("excited", 1800);
     window.animerMascotte?.("rebond");
   } else son("pose");
-  await fetch(`/api/cartes/${id}`, { method: "POST", body: JSON.stringify({ colonne }) });
+  await fetch(`/api/cartes/${id}`, { method: "POST", body: JSON.stringify({ colonne, ...ia ? { ia } : {} }) });
   lire(true);
 }
 async function lire(une) {
@@ -12672,10 +13042,14 @@ async function lireCorps() {
     confettis(r.left + 120, r.top + 120, 60);
     son("fini");
   }
+  if (sugAvant === "running" && sug === "error") {
+    toast(`Propose my day did not work: ${String(etat.suggestion.erreur || "").slice(0, 90)}`);
+    son("erreur");
+  }
   sugAvant = sug;
   $("propose")?.classList.toggle("occupe", sug === "running");
   const ps = $("propose")?.querySelector("span");
-  if (ps) ps.textContent = sug === "running" ? "Claude is reading your day" : "Propose today's tasks";
+  if (ps) ps.textContent = sug === "running" ? "Reading your day" : "Propose my day";
   vusFinis = new Map(finis.map((c) => [c.id, c.fini]));
   const erreurs = cartes().filter((c) => c.erreur).map((c) => c.id + c.erreur);
   if (vusErreurs && erreurs.some((x) => !vusErreurs.includes(x))) {
@@ -12687,6 +13061,7 @@ async function lireCorps() {
   for (const d of demandes()) if (d.id !== demTenue?.id && !vuesDemandes.has(d.id)) {
     vuesDemandes.set(d.id, Date.now());
     impulsionAile = !ouvert && !peek;
+    if (ouvert && !modeAccord && document.activeElement === $("champ") && $("champ").value.trim()) reprise = { banniere, vue };
     son("demande");
     parSurvol = false;
     natif({ type: "arrivee" });
@@ -12721,6 +13096,23 @@ async function lireCorps() {
 function fermerAccord() {
   const bc = document.body.classList;
   sortieAccord = bc.contains("accord") ? "accord" + (bc.contains("choix") ? " choix" : "") : "";
+  if (reprise) {
+    const r = reprise;
+    reprise = null;
+    fermerApresAccord = false;
+    document.body.classList.remove("repli", "serre");
+    banniere = r.banniere;
+    vue = r.vue;
+    htmlDem = null;
+    choisirVue(r.vue);
+    taille();
+    parSurvol = false;
+    natif({ type: "clavier" });
+    const t = $("champ");
+    t.focus({ preventScroll: true });
+    t.setSelectionRange(t.value.length, t.value.length);
+    return;
+  }
   fermetureAccord = true;
   fermerApresAccord = false;
   window.basculer(false);
@@ -13232,6 +13624,7 @@ window.basculer = (force, clavier = true) => {
   }
   if (!ouvert) {
     choisie = null;
+    reprise = null;
     parSurvol = false;
     fermerApresAccord = false;
     vueDemandes = false;
@@ -13325,30 +13718,110 @@ $("onglets").addEventListener("click", (e) => {
 });
 async function ajouter(maintenant) {
   const titre = $("champ").value.trim();
-  if (!titre) return;
+  if (!titre) {
+    parSurvol = false;
+    natif({ type: "clavier" });
+    $("champ").focus({ preventScroll: true });
+    return;
+  }
   $("champ").value = "";
+  hauteurChamp();
   if (estPost(titre) && !/\s/.test(titre)) {
     await analyser(titre);
+    banniere = false;
     choisirVue("board");
     lire(true);
     return;
   }
-  const r = $("form").getBoundingClientRect();
   if (maintenant) {
-    confettis(r.right - 60, r.top, 30);
+    $("maintenant").classList.remove("part");
+    void $("maintenant").offsetWidth;
+    $("maintenant").classList.add("part");
     flash("fete");
     son("lance");
   } else son("ajout");
-  await fetch("/api/cartes", { method: "POST", body: JSON.stringify({ titre, prompt: titre, colonne: maintenant ? "doing" : "todo" }) });
+  const ia = iaVoulue(), ligne = titre.split("\n")[0];
+  const env = fetch("/api/cartes", { method: "POST", body: JSON.stringify({ titre: ligne.length > 140 ? ligne.slice(0, 137) + "…" : ligne, prompt: titre, colonne: maintenant ? "doing" : "todo", ia }) });
+  if (banniere) {
+    banniere = false;
+    parSurvol = false;
+    vueAffichee = "home";
+  }
   choisirVue("board");
+  taille();
+  try {
+    if (!(await env).ok) throw 0;
+  } catch {
+    $("champ").value = $("champ").value.trim() ? `${titre}
+${$("champ").value}` : titre;
+    hauteurChamp();
+    toast("Astro could not send it. Your text is still here");
+    son("erreur");
+  }
   lire(true);
 }
+function hauteurChamp() {
+  const t = $("champ");
+  const h0 = t.style.height;
+  t.style.transition = "none";
+  t.style.height = "36px";
+  const h = Math.min(96, Math.max(36, t.scrollHeight));
+  t.style.height = h0 || "36px";
+  void t.offsetHeight;
+  t.style.transition = "";
+  t.style.height = h + "px";
+  $("form").classList.toggle("sans-texte", !t.value.trim());
+  if (h + "px" !== h0) {
+    requestAnimationFrame(taille);
+    setTimeout(taille, 300);
+  }
+}
+$("champ").addEventListener("input", hauteurChamp);
+$("form").classList.add("sans-texte");
+$("champ").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || e.isComposing || e.keyCode === 229 || e.shiftKey) return;
+  e.preventDefault();
+  e.stopPropagation();
+  ajouter(!e.metaKey);
+});
 $("form").addEventListener("submit", (e) => {
   e.preventDefault();
-  ajouter(false);
+  ajouter(true);
 });
-$("maintenant").addEventListener("click", () => ajouter(true));
+$("ajout").addEventListener("click", () => ajouter(false));
+function rendreIA() {
+  const la = gptLa(), gpt = iaVoulue() === "gpt", c = $("iaChoix");
+  c.hidden = !la;
+  c.classList.toggle("gpt", gpt);
+  for (const b of c.querySelectorAll("button")) {
+    const on = b.dataset.ia === "gpt" === gpt;
+    b.setAttribute("aria-checked", on);
+    b.tabIndex = on ? 0 : -1;
+  }
+  const p = `Ask ${gpt ? "GPT" : "Claude"} to do something…`;
+  if ($("champ").placeholder !== p) $("champ").placeholder = p;
+}
+$("iaChoix").addEventListener("keydown", (e) => {
+  if (!/^Arrow/.test(e.key)) return;
+  e.preventDefault();
+  const x = [...$("iaChoix").querySelectorAll("button")].find((b) => b.getAttribute("aria-checked") !== "true");
+  x?.click();
+  x?.focus();
+});
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ia]");
+  if (!b || !b.closest("#iaChoix")) return;
+  e.stopPropagation();
+  if (b.getAttribute("aria-checked") === "true") return;
+  son("choix");
+  haptique("alignment");
+  sauver({ ia: b.dataset.ia });
+  rendreIA();
+  $("champ").focus({ preventScroll: true });
+  natif({ type: "clavier" });
+}, true);
 document.addEventListener("keydown", (e) => {
+  if (e.isComposing || e.keyCode === 229) return;
   if (e.key === "Escape" && modeAccord) {
     demandes().forEach((d) => ecartees.add(d.id));
     return window.basculer(false);
@@ -13375,8 +13848,7 @@ document.addEventListener("keydown", (e) => {
   if (e.metaKey && e.key === "Enter") {
     e.preventDefault();
     const t = e.target;
-    if (t.id === "champ") ajouter(true);
-    else if (t.classList?.contains("plan-retour")) document.querySelector(`[data-replan="${t.dataset.plan}"]`)?.click();
+    if (t.classList?.contains("plan-retour")) document.querySelector(`[data-replan="${t.dataset.plan}"]`)?.click();
     else if (t.classList?.contains("q-autre")) document.querySelector(`[data-repondre="${t.dataset.q}"]`)?.click();
     else if (t.dataset?.retourChamp) document.querySelector(`[data-retour="${t.dataset.retourChamp}"]`)?.click();
   }
@@ -13422,6 +13894,7 @@ document.addEventListener("click", async (e) => {
       return;
     }
     if (ov.dataset.ouvrir === "reglages") {
+      lireGptUI();
       banniere = false;
       parSurvol = false;
       window.basculer(true, false);
@@ -13504,7 +13977,7 @@ document.addEventListener("click", async (e) => {
   }
   const carte = b.closest(".carte") || b.closest(".ligne-t"), r = b.getBoundingClientRect();
   if (b.dataset.col && (carte || b.dataset.idCarte)) {
-    deplacer(carte?.dataset.id || b.dataset.idCarte, b.dataset.col, r.left, r.top);
+    deplacer(carte?.dataset.id || b.dataset.idCarte, b.dataset.col, r.left, r.top, b.dataset.avec);
     ouverte = null;
   }
   if (b.dataset.rejeterFiche) {
@@ -13536,7 +14009,7 @@ document.addEventListener("click", async (e) => {
   if (b.dataset.app) {
     son("lance");
     haptique();
-    await fetch(`/api/cartes/${b.dataset.app}/app`, { method: "POST", body: JSON.stringify({ ou: b.dataset.ou || "code" }) });
+    await fetch(`/api/cartes/${b.dataset.app}/app`, { method: "POST", body: JSON.stringify({ ou: b.dataset.ou || "code", ia: b.dataset.iaApp }) });
     ouverte = null;
     htmlFiche = null;
     window.basculer(false);
@@ -13610,9 +14083,14 @@ document.addEventListener("click", async (e) => {
   if (b.dataset.n) {
     $("propose").classList.add("occupe");
     son("lance");
-    confettis(r.left, r.top, 18);
     await fetch("/api/suggerer", { method: "POST", body: JSON.stringify({ n: +b.dataset.n }) });
+    if (banniere) {
+      banniere = false;
+      parSurvol = false;
+      vueAffichee = "home";
+    }
     choisirVue("board");
+    taille();
     lire(true);
   }
   if (b.dataset.rejeter) {
@@ -13901,10 +14379,10 @@ function direTete() {
   const net = (t) => String(t || "").replace(/[`*_#{}\[\]"|<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 110), d = demTete(), q2 = questTete();
   if (d && !teteDit.has(d.id)) {
     teteDit.add(d.id);
-    natif({ type: "parler", texte: `${net(d.chat || "Claude").slice(0, 50)} wants to use ${net(d.outil)}. ${net(d.resume)}. Nod to allow, shake to deny.` });
+    natif({ type: "parler", texte: `${net(d.chat || nomIA(d)).slice(0, 50)} wants to use ${net(d.outil)}. ${net(d.resume)}. Nod to allow, shake to deny.` });
   } else if (q2 && !teteDit.has(q2.id)) {
     teteDit.add(q2.id);
-    natif({ type: "parler", texte: `Claude asks: ${net(q2.questions[0].question)} ${inclinaison ? "Tilt to choose. " : ""}${q2.questions[0].options.map((o) => net(o.label).slice(0, 40)).join(". ")}.` });
+    natif({ type: "parler", texte: `${nomIA(q2)} asks: ${net(q2.questions[0].question)} ${inclinaison ? "Tilt to choose. " : ""}${q2.questions[0].options.map((o) => net(o.label).slice(0, 40)).join(". ")}.` });
   } else if (annonceChat && !teteDit.has("fin" + annonceChat.fin)) {
     teteDit.add("fin" + annonceChat.fin);
     natif({ type: "parler", texte: `${net(annonceChat.titre || "Claude chat").slice(0, 60)} is done. Nod to open it.` });
@@ -14180,7 +14658,7 @@ async function repondre(id, corps, ok, b, dejaEnvoye = null, sansSon = false, sa
   demTenue = reste ? null : d;
   carte.style.pointerEvents = "none";
   if (!sansVague) {
-    const mots = corps.decision === "reponse" ? "Sent" : corps.decision === "passer" ? "Over to Claude" : d?.plan != null ? ok ? "Plan approved" : "Keep planning" : ok ? "Allowed" : "Denied";
+    const mots = corps.decision === "reponse" ? "Sent" : corps.decision === "passer" ? `Over to ${nomIA(d)}` : d?.plan != null ? ok ? "Plan approved" : "Keep planning" : ok ? "Allowed" : "Denied";
     if (!carte.__bilan) {
       bouton?.animate([{ transform: "scale(1)" }, { transform: "scale(.92)" }], { duration: 120, easing: "ease-out" });
       compacter(carte, { titre: mots, detail: String(corps.reponses ? Object.values(corps.reponses).join(", ") : d?.plan != null ? "" : d?.resume || "").split("\n")[0].slice(0, 70), genre: ok ? "oui" : "non" });
@@ -14244,17 +14722,17 @@ function vueDiff(c) {
 }
 function rendreVie(doing) {
   if (!$("vieL")) return;
-  const ch = etat.chats || [], dem = demandes(), nomChat = (c) => c.titre || c.dossier || "Claude chat";
+  const ch = etat.chats || [], dem = demandes(), nomChat = (c) => c.titre || c.dossier || `${nomIA(c)} chat`;
   const verbe = (o) => !o ? "thinking" : /^Bash$/.test(o) ? "command" : /^(Edit|Write|MultiEdit|NotebookEdit)$/.test(o) ? "editing" : /^(Read|Grep|Glob|LS)$/.test(o) ? "reading" : /^Web/.test(o) ? "web" : /^(Agent|Task)$/.test(o) ? "delegating" : /browser|chrome|computer/i.test(o) ? "browser" : "working";
   const lignes = [
-    ...doing.map((c) => ({ duet: true, id: c.id, nom: c.titre, quoi: (tacheDe(c)?.etapes?.at(-1)?.texte || "starting").slice(0, 40), att: dem.some((d) => d.carte === c.id) })),
-    ...ch.map((c) => ({ nom: nomChat(c), quoi: verbe(c.outil), att: dem.some((d) => d.session === c.session), hote: c.hote }))
+    ...doing.map((c) => ({ duet: true, ia: c.ia, id: c.id, nom: c.titre, quoi: (tacheDe(c)?.etapes?.at(-1)?.texte || "starting").slice(0, 40), att: dem.some((d) => d.carte === c.id) })),
+    ...ch.map((c) => ({ ia: c.ia, nom: nomChat(c), quoi: c.attend ? "waiting for an agent" : c.plan ? nomPlan(c.plan) : verbe(c.outil), att: dem.some((d) => d.session === c.session), hote: c.hote }))
   ];
   const n = lignes.length;
   $("bcVie").classList.toggle("actif", n > 0);
   $("vieNb").textContent = n;
   $("vieT").textContent = n ? `${n} working` : "Nothing running";
-  const h = lignes.slice(0, 2).map((l) => `<div class="ch-l ${l.att ? "att" : ""} ${l.duet ? "duet" : ""}" ${l.duet ? `data-ouvrir="board" data-col="doing" data-carte="${l.id}"` : l.hote ? `data-chat-hote="${esc(l.hote)}" title="Open chat"` : ""}><i></i><b>${esc(l.nom)}</b><em>${l.att ? "needs you" : esc(l.quoi)}</em></div>`).join("") + (n > 2 ? `<span class="ch-plus">+${n - 2} more</span>` : "") || '<span class="ch-vide">Your Astro tasks and every Claude chat that is working show up here.</span>';
+  const h = lignes.slice(0, 2).map((l) => `<div class="ch-l ${l.att ? "att" : ""} ${l.duet ? "duet" : ""}" ${l.duet ? `data-ouvrir="board" data-col="doing" data-carte="${l.id}"` : l.hote ? `data-chat-hote="${esc(l.hote)}" title="Open chat"` : ""}><i></i><b>${esc(l.nom)}</b>${tagIA(l)}<em>${l.att ? "needs you" : esc(l.quoi)}</em></div>`).join("") + (n > 2 ? `<span class="ch-plus">+${n - 2} more</span>` : "") || '<span class="ch-vide">Your Astro tasks and every chat that is working show up here.</span>';
   if ($("vieL").__h !== h) {
     $("vieL").__h = h;
     fondre($("vieL"), h);
@@ -14273,7 +14751,7 @@ function rendreToi(dem, done) {
 function rendreChats() {
   if (!$("chL")) return;
   const ch = etat.chats || [], finis = etat.chatsFinis || [], dem = demandes();
-  const nomChat = (c) => c.titre || c.dossier || "Claude chat";
+  const nomChat = (c) => c.titre || c.dossier || `${nomIA(c)} chat`;
   const verbe = (o) => !o ? "thinking" : /^Bash$/.test(o) ? "command" : /^(Edit|Write|MultiEdit|NotebookEdit)$/.test(o) ? "editing" : /^(Read|Grep|Glob|LS)$/.test(o) ? "reading" : /^Web/.test(o) ? "web" : /^(Agent|Task)$/.test(o) ? "delegating" : /browser|chrome|computer/i.test(o) ? "browser" : "working";
   $("bcChats").classList.toggle("actif", ch.length > 0);
   $("chNb").textContent = ch.length;
@@ -14308,16 +14786,16 @@ function rendreCartesChats() {
   const ch = etat.chats || [], finis = etat.chatsFinis || [], dem = demandes(), conf = new Set((etat.confiance || []).map((c) => c.session));
   const masc = MASC_CC;
   const carte = (c, fini) => {
-    const att = !fini && dem.some((d) => d.session === c.session), et = c.etapes || [], maint = et.at(-1), [lib, k] = ETAPE(fini ? null : maint?.outil);
-    const t0 = fini ? c.fin : maint?.t || c.tour || c.debut, confiant = conf.has(c.session);
+    const att = !fini && dem.some((d) => d.session === c.session), et = c.etapes || [], maint = et.at(-1), [lib0, k] = ETAPE(fini ? null : maint?.outil), lib = c.attend ? `Waiting for ${c.attend.agents > 1 ? c.attend.agents + " agents" : "an agent"}` : lib0, pause2 = fini && c.sorte === "pause", plan = c.plan?.total ? `<div class="cc-plan"><i style="--p:${(c.plan.fait / c.plan.total).toFixed(3)}"></i><b>${nomPlan(c.plan)}</b>${c.plan.titre ? `<em>${esc(c.plan.titre)}</em>` : ""}</div>` : "";
+    const t0 = fini ? c.fin : c.attend ? c.attend.depuis : maint?.t || c.tour || c.debut, confiant = conf.has(c.session);
     const avant = et.slice(-3, -1).map((e) => {
       const [l, kk] = ETAPE(e.outil);
       return `<span>${icoE(kk)}${esc(l)}</span>`;
     }).join("");
-    return `<div class="cc ${att ? "att" : ""} ${fini ? "fini" : ""} ${confiant && !fini ? "confiant" : ""}"><div class="cc-masc mascotte">${masc}</div>
-      <div class="cc-corps"><div class="cc-tete"><b>Claude</b>${c.dossier ? `<span>· ${esc(c.dossier)}</span>` : ""}${c.titre ? `<em>· ${esc(c.titre)}</em>` : ""}</div>
-        ${avant ? `<div class="cc-avant">${avant}</div>` : ""}<div class="cc-maint">${fini ? `${icoE("pensee")}Finished` : `${icoE(k)}${esc(lib)}`}</div></div>
-      <div class="cc-act">${att ? `<button class="cc-pas att" data-ouvrir="demandes"><i></i>Needs you</button>` : fini ? "" : `<span class="cc-pas"><i></i>${{ pensee: "Thinking", cmd: "Running", edit: "Editing", lire: "Reading", web: "Searching", agent: "Delegating" }[k] || "Working"}<time data-depuis="${t0}"></time></span>`}
+    return `<div class="cc ${att ? "att" : ""} ${fini && !pause2 ? "fini" : ""} ${pause2 ? "pause" : ""} ${confiant && !fini ? "confiant" : ""}"><div class="cc-masc mascotte ${c.ia === "gpt" ? "ia-gpt" : ""}">${masc}</div>
+      <div class="cc-corps"><div class="cc-tete"><b>${nomIA(c)}</b>${c.dossier ? `<span>· ${esc(c.dossier)}</span>` : ""}${c.titre ? `<em>· ${esc(c.titre)}</em>` : ""}</div>
+        ${plan || (avant ? `<div class="cc-avant">${avant}</div>` : "")}<div class="cc-maint">${pause2 ? `${icoE("pensee")}${c.plan?.total ? "Paused" : "Answered, a command is still running"}` : fini ? `${icoE("pensee")}Finished` : `${icoE(k)}${esc(lib)}`}</div></div>
+      <div class="cc-act">${att ? `<button class="cc-pas att" data-ouvrir="demandes"><i></i>Needs you</button>` : fini ? "" : `<span class="cc-pas ${c.attend ? "patiente" : ""}"><i></i>${c.attend ? "Waiting" : { pensee: "Thinking", cmd: "Running", edit: "Editing", lire: "Reading", web: "Searching", agent: "Delegating" }[k] || "Working"}<time data-depuis="${t0}"></time></span>`}
         ${fini ? "" : `<button class="cc-inf ${confiant ? "on" : ""}" data-chat-inf="${esc(c.session)}" data-titre="${esc(c.titre || "")}" title="${confiant ? "Auto-allow is on for this chat. Click to stop it" : "Allow everything in this chat until you stop it"}" aria-pressed="${confiant}"><span class="inf-s">∞</span><span class="inf-l">Auto-allow</span></button>`}
         ${c.hote ? `<button class="cc-ouv" data-chat-hote="${esc(c.hote)}" title="Open chat"><svg viewBox="0 0 24 24"><path d="M9 6h9v9M18 6 7 17"/></svg></button>` : ""}</div></div>`;
   };
@@ -14325,7 +14803,7 @@ function rendreCartesChats() {
   if (!items.length) {
     if (v.__vide !== 1) {
       v.__vide = 1;
-      v.innerHTML = '<div class="cc-vide"><b>No Claude chat is working right now</b><span>Every chat you start in the Claude app shows up here, with its steps and its requests.</span></div>';
+      v.innerHTML = '<div class="cc-vide"><b>No chat is working right now</b><span>Every Claude or GPT chat you start shows up here, with its steps and its requests.</span></div>';
       requestAnimationFrame(taille);
     }
     return;
@@ -14535,22 +15013,34 @@ document.addEventListener("click", async (e) => {
 const couleurU = (reste) => reste > 0.5 ? "#30D158" : reste > 0.2 ? "#FFD60A" : "#FF453A";
 const heureU = (t) => t ? new Date(t * 1e3).toLocaleTimeString("en-AU", { hour: "2-digit", minute: "2-digit", hour12: false }) : "";
 const jourU = (t) => t ? new Date(t * 1e3).toLocaleDateString("en-AU", { weekday: "short" }) : "";
-function rendreUsage(u) {
+let usageIA = "claude";
+function rendreUsage(uc) {
   if (!$("usC")) return;
+  const g = etat.gpt?.limites || null, deux = !!g && !!(uc?.cinq || uc?.semaine), seulGpt = !!g && !deux && !!etat.sonde?.etat && etat.sonde.etat !== "lecture", gpt = seulGpt || deux && usageIA === "gpt", u = gpt ? g : uc;
+  $("usIa").hidden = !deux;
+  $("usIa").classList.toggle("gpt", gpt);
+  for (const b of $("usIa").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.uia === "gpt" === gpt);
+  $("bcUsage").classList.toggle("deux", deux);
   const c = u?.cinq, w = u?.semaine;
   $("bcUsage").classList.toggle("u-attente", !c);
   if (!c) {
-    const [a, b2] = { absent: ["No Claude yet", "Click to set up"], deconnecte: ["Signed out", "Click to sign in"], sans: ["No limit", "Your plan has none"], erreur: ["Not read yet", "Trying again"] }[etat.sonde?.etat] || ["Reading", "your limits"];
-    $("usCl").textContent = a;
-    $("usCs").textContent = b2;
+    const [a, b2] = { absent: ["No Claude yet", "Click to set up"], deconnecte: ["Signed out", "Click to sign in"], sans: ["No limit", "Your plan has none"], erreur: ["Not read yet", "Trying again"] }[gpt ? "sans" : etat.sonde?.etat] || ["Reading", "your limits"];
+    $("usCt").textContent = "--";
+    $("usC").style.strokeDashoffset = 125.66;
+    $("usCl").textContent = gpt && w ? "No 5-hour limit" : a;
+    $("usCs").textContent = gpt && w ? "only a weekly one" : b2;
   }
-  $("bcUsage").classList.toggle("u-clic", !c && ["absent", "deconnecte"].includes(etat.sonde?.etat));
+  if (!w) {
+    $("usWt").textContent = "--";
+    $("usW").style.width = 0;
+  }
+  $("bcUsage").classList.toggle("u-clic", !c && !gpt && ["absent", "deconnecte"].includes(etat.sonde?.etat));
   if (c) {
     const r = Math.max(0, 1 - c.util);
     $("usC").style.strokeDashoffset = 125.66 * (1 - r);
     $("usC").style.setProperty("--uc", couleurU(r));
     $("usCt").textContent = Math.round(r * 100) + "%";
-    $("usCl").textContent = r > 0.02 ? "left" : "Used up";
+    $("usCl").textContent = r > 0.02 ? deux ? "left of 5 h" : "left" : "Used up";
     $("usCs").textContent = c.reset ? "resets " + heureU(c.reset) : "";
   }
   if (w) {
@@ -14560,6 +15050,16 @@ function rendreUsage(u) {
     $("usWt").textContent = `${Math.round(r * 100)}% left${w.reset ? ", " + jourU(w.reset) : ""}`;
   }
 }
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-uia]");
+  if (!b) return;
+  e.stopPropagation();
+  if (usageIA === b.dataset.uia) return;
+  usageIA = b.dataset.uia;
+  son("choix");
+  haptique("alignment");
+  rendreUsage(etat.usage);
+}, true);
 let usageDemande = 0;
 document.addEventListener("click", (e) => {
   if (e.target.closest("#bcUsage.u-clic")) {
@@ -14575,8 +15075,10 @@ function demanderUsage() {
   usageDemande = Date.now();
   fetch("/api/usage", { method: "POST" }).catch(() => {
   });
+  if (etat.gpt?.installe) fetch("/api/gpt/lire", { method: "POST" }).catch(() => {
+  });
 }
-let reg = { sons: true, volume: 0.4, passeAuto: false, isoler: false, parallele: 3, inscrireAuto: false, runDans: "fond", majAuto: true, tete: false, teteVoix: false, teteSeuils: { nod: 6, shake: 9 }, heuresCalmes: true, clavierDemandes: true, regule: true, reunion: true, listes: [] }, listesDispo = [], dossierGit = false;
+let reg = { ia: "claude", sons: true, volume: 0.4, passeAuto: false, isoler: false, parallele: 3, inscrireAuto: false, runDans: "fond", majAuto: true, tete: false, teteVoix: false, teteSeuils: { nod: 6, shake: 9 }, heuresCalmes: true, clavierDemandes: true, regule: true, reunion: true, listes: [] }, listesDispo = [], dossierGit = false;
 let outilRappels = true;
 async function chargerReglages() {
   let ok = false;
@@ -14597,6 +15099,74 @@ async function sauver(p) {
   rendreReglages();
   await fetch("/api/reglages", { method: "POST", body: JSON.stringify(p) });
 }
+let gptAttente = {};
+function lignesGpt() {
+  const g = etat.gpt, b = (q2, l, vert = true) => `<button class="btn ${vert ? "vert" : "gris"}" data-gpt="${q2}">${l}</button>`, att = (k) => gptAttente[k] && Date.now() - gptAttente[k] < 5 * 6e4;
+  if (!g) return [["attente", "GPT", "Looking for the ChatGPT app", ""]];
+  if (!g.installe) return [["option", "GPT", "Optional. Get the ChatGPT app, and Astro follows its chats too", b("telecharger", "Get ChatGPT", false)]];
+  const formule = g.formule ? `, ${g.formule === "api" ? "API key" : g.formule[0].toUpperCase() + g.formule.slice(1) + " plan"}` : "";
+  return [
+    g.connecte === true ? ["ok", "GPT", `Signed in${formule}. Pick GPT next to the text box to send it a task`, ""] : g.connecte === null ? ["attente", "GPT", "GPT did not answer yet. Still trying", b("connexion", "Sign in", false)] : ["non", "GPT", "Found on this Mac, signed out", b("connexion", att("connexion") ? "Open again" : "Sign in", !att("connexion"))],
+    g.crochets === "ok" ? ["ok", "GPT requests in the notch", "Chats in the ChatGPT app and in the terminal can ask you here", b("deconnecter", "Disconnect", false)] : g.crochets === "a-approuver" ? [att("approuver") ? "attente" : "non", "GPT requests in the notch", att("approuver") ? "Approve Astro in the window that opened, then come back" : "Last step: GPT asks you to approve Astro once", b("approuver", att("approuver") ? "Open again" : "Approve", !att("approuver")) + b("deconnecter", "Undo", false)] : g.crochets === "erreur" ? ["non", "GPT requests in the notch", "The Codex hooks file cannot be read, so Astro leaves it alone", b("lire", "Check again", false)] : ["option", "GPT requests in the notch", "Allow or deny what GPT wants to do, and follow its chats", b("connecter", "Connect")],
+    ...g.autres && g.crochets !== "absents" ? [["non", "Another app answers GPT too", "GPT waits for every answer, so a request stays stuck until that app answers as well. Turn GPT off in the other app", b("lire", "Check again", false)]] : []
+  ];
+}
+let gptSuivi = 0;
+async function lireGptUI() {
+  try {
+    const r = await fetch("/api/gpt/lire", { method: "POST" });
+    if (r.ok) {
+      const avant = etat.gpt;
+      const n = await r.json();
+      if (n.quand) {
+        if (avant && avant.crochets !== "ok" && n.crochets === "ok") {
+          son("pret");
+          gptAttente = {};
+        }
+        etat.gpt = n;
+      }
+    }
+  } catch {
+  }
+  if (ouvert && vue === "reglages") rendreReglages();
+  rendreIA();
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-gpt]");
+  if (!b) return;
+  e.stopPropagation();
+  const q2 = b.dataset.gpt;
+  son("clic");
+  b.disabled = true;
+  try {
+    if (q2 === "connecter" || q2 === "deconnecter") {
+      const r = await fetch(`/api/gpt/${q2}`, { method: "POST" }), j = await r.json().catch(() => ({}));
+      if (!r.ok) toast(j.erreur || "That did not work");
+    } else if (q2 !== "lire") {
+      gptAttente[q2] = Date.now();
+      const r = await fetch("/api/gpt/ouvrir", { method: "POST", body: JSON.stringify({ quoi: q2 }) });
+      if (!r.ok) {
+        delete gptAttente[q2];
+        toast("GPT is not on this Mac yet");
+      }
+    }
+  } catch {
+    toast("That did not work");
+  }
+  b.disabled = false;
+  await lireGptUI();
+  if (["approuver", "connexion"].includes(q2)) {
+    clearInterval(gptSuivi);
+    const fin = Date.now() + 5 * 6e4;
+    gptSuivi = setInterval(() => {
+      if (Date.now() > fin || (q2 === "approuver" ? etat.gpt?.crochets === "ok" : etat.gpt?.connecte)) {
+        clearInterval(gptSuivi);
+        return;
+      }
+      lireGptUI();
+    }, 4e3);
+  }
+}, true);
 function rendreReglages() {
   const ok = (v) => `<span class="interrupteur ${v ? "on" : ""}" aria-hidden="true"><i></i></span>`;
   fondre($("v-reglages"), `<div class="reg">
@@ -14605,8 +15175,8 @@ function rendreReglages() {
     <section class="lignes">
       <button class="ligne-r" data-bascule="passeAuto"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/></svg></span><div><b>Hourly suggestions</b><span>Astro reads your day every hour and adds tasks. Off: only when you press Propose</span></div>${ok(reg.passeAuto)}</button>
       ${dossierGit || reg.isoler ? `<button class="ligne-r" data-bascule="isoler"><span class="r-ico"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/></svg></span><div><b>Work on a copy of my files</b><span>Nothing changes in your folder until you press Apply. Commands and messages still act for real</span></div>${ok(reg.isoler)}</button>` : ""}
-      <div class="ligne-r"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M12 4 3 9l9 5 9-5z"/><path d="M3 14l9 5 9-5"/></svg></span><div><b>Tasks at once</b><span>How many cards Astro works on at the same time. More = faster, but uses your Claude limit faster</span></div><select id="parallele">${[1, 2, 3, 5].map((v) => `<option value="${v}" ${reg.parallele === v ? "selected" : ""}>${v}</option>`).join("")}</select></div>
-      <div class="ligne-r"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M5 12h12M12 6.5 17.5 12 12 17.5"/><path d="M20.5 5v14"/></svg></span><div><b>Run tasks in</b><span>${{ fond: "Claude starts on its own and you follow each step here", code: "A new Claude Code chat opens with the task typed. You press Enter, Astro follows it", chat: "A normal Claude chat opens with the task typed. You press Enter, then mark it done yourself" }[reg.runDans || "fond"]}</span></div><select id="runDans" aria-label="Run tasks in">${[["fond", "Background"], ["code", "Claude Code chat"], ["chat", "Claude chat"]].map(([v, l]) => `<option value="${v}" ${(reg.runDans || "fond") === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+      <div class="ligne-r"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M12 4 3 9l9 5 9-5z"/><path d="M3 14l9 5 9-5"/></svg></span><div><b>Tasks at once</b><span>How many cards Astro works on at the same time. More = faster, but uses your limits faster</span></div><select id="parallele">${[1, 2, 3, 5].map((v) => `<option value="${v}" ${reg.parallele === v ? "selected" : ""}>${v}</option>`).join("")}</select></div>
+      <div class="ligne-r"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M5 12h12M12 6.5 17.5 12 12 17.5"/><path d="M20.5 5v14"/></svg></span><div><b>Run tasks in</b><span>${{ fond: "The work starts on its own and you follow each step here", code: "A new chat opens in the app with the task typed. You press Enter, Astro follows it", chat: "A normal Claude chat opens with the task typed. You press Enter, then mark it done yourself" }[reg.runDans || "fond"]}</span></div><select id="runDans" aria-label="Run tasks in">${[["fond", "Background"], ["code", "Claude Code chat"], ["chat", "Claude chat"]].map(([v, l]) => `<option value="${v}" ${(reg.runDans || "fond") === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
       <button class="ligne-r" data-bascule="inscrireAuto"><span class="r-ico"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M9 12h6M12 9v6"/></svg></span><div><b>Add finished tasks to the Claude app</b><span>On: each finished task appears in the app by itself, but the app comes to the front. Off: it appears when you press Open chat</span></div>${ok(reg.inscrireAuto)}</button>
       <div class="ligne-r"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M5 10v4h3l4 3.5v-11L8 10z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/></svg></span><div><b>Volume</b><span>${reg.volume > 0 ? Math.round(reg.volume * 100) + "%" : "Muted"}</span></div><input type="range" min="0" max="1" step="0.05" value="${reg.volume}" id="volume"></div>
       <button class="ligne-r" data-bascule="heuresCalmes"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg></span><div><b>Quiet hours</b><span>No sound or pop-up from 22:00 to 7:00</span></div>${ok(reg.heuresCalmes)}</button>
@@ -14616,7 +15186,7 @@ function rendreReglages() {
       <button class="ligne-r" data-bascule="clavierDemandes"><span class="r-ico"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg></span><div><b>Answer from the keyboard</b><span>⌃⌥Y allows, ⌃⌥N denies, ⌃⌥O opens the chat. Only while a request is waiting</span></div>${ok(reg.clavierDemandes !== false)}</button>
       <div class="ligne-r"><span class="r-ico">${icoTete}</span><div><b>Answer with your head</b><span>AirPods only. Nod to allow, shake to deny, tilt to pick an answer. A nod opens a finished chat</span></div>${reg.tete ? `<select id="teteForce" aria-label="How hard you nod">${[["douce", "Gentle"], ["normale", "Normal"], ["franche", "Firm"]].map(([v, l]) => `<option value="${v}" ${forceTete() === v ? "selected" : ""}>${l}</option>`).join("")}</select>` : ""}<button class="btn gris" data-cal="lancer">${reg.tete ? "Calibrate again" : "Set up"}</button>${reg.tete ? `<button class="bascule-tete" data-bascule="tete" aria-label="Turn off head gestures">${ok(true)}</button>` : ""}</div>
       ${reg.tete ? `<button class="ligne-r" data-bascule="teteVoix"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M5 10v4h3l4 3.5v-11L8 10z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5"/></svg></span><div><b>Read requests in my AirPods</b><span>So you can answer without looking. Never during a call</span></div>${ok(reg.teteVoix === true)}</button>` : ""}</section>
-    <p class="t-acces">Access</p><div class="dg-l" id="accesReg">${lignesAcces().map(ligneDg).join("")}</div>${ligneMaj()}<section class="lignes">${(() => {
+    <p class="t-acces">Access</p><div class="dg-l" id="accesReg">${lignesAcces().map(ligneDg).join("")}</div><p class="t-acces">GPT</p><div class="dg-l" id="gptReg">${lignesGpt().map(ligneDg).join("")}</div>${ligneMaj()}<section class="lignes">${(() => {
     const h = etat.hooks;
     const bon = h?.ok && !(h.manquants || []).length || h?.repare;
     return `<div class="ligne-r etat-cc"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><div><b><i class="pt ${!h ? "" : bon ? "vert" : "rouge"}"></i>Claude Code connection</b><span>${!h ? "Not checked yet" : bon ? `Connected: requests and chats from every Claude Code chat reach Astro${h.repare ? ". Hooks were missing and have been put back" : ""}` : `Not connected${h.erreur ? `: ${esc(h.erreur)}` : h.manquants?.length ? `: missing ${esc(h.manquants.join(", "))}` : ""}`}</span></div><button class="btn gris" id="verifierHooks">Check again</button></div>`;
@@ -14719,7 +15289,8 @@ document.addEventListener("click", (e) => {
     return;
   }
   lib.textContent = "Quitting";
-  natif({ type: "quitter" });
+  fetch("/api/confiance/oublier", { method: "POST" }).catch(() => {
+  }).finally(() => natif({ type: "quitter" }));
 });
 document.addEventListener("click", (e) => {
   if (e.target.closest("#ouvrirDiag")) {
@@ -14763,7 +15334,7 @@ const CURS = (c) => `<svg class="s-cur ${c}" viewBox="0 0 24 24"><path d="M5 3l1
 let TUTO = [
   {
     t: "Hi, I'm Astro",
-    p: "I live in your notch and keep an eye on Claude, so you don't have to. Hover the notch to open me, or press <kbd>⌃⌥D</kbd>.",
+    p: "I live in your notch and keep an eye on Claude and GPT, so you don't have to. Hover the notch to open me, or press <kbd>⌃⌥D</kbd>.",
     s: [[250, "astro-vol"], [900, "astro-pop"], [1500, "astro-coche"]],
     v: () => BUREAU(`<div class="s-etoiles">${"<i></i>".repeat(16)}</div>${ENC("s-enc1")}<div class="s-onde"></div><div class="s-onde d"></div><div class="s-heros">${MASC_INTRO}</div>`, "s1")
   },
@@ -14793,7 +15364,7 @@ let TUTO = [
   },
   {
     t: "You're all set",
-    p: "Type a task, or drag a reminder to Running. Something missing later? Open Settings behind <kbd>•••</kbd> and run the check-up again.",
+    p: "Ask for something right from the notch, or press Propose my day. Something missing later? Open Settings behind <kbd>•••</kbd> and run the check-up again.",
     s: [[100, "astro-final"]],
     v: () => BUREAU(`<div class="s-fete">${"<i></i>".repeat(26)}</div>${ENC("s-enc1")}<div class="s-onde"></div><div class="s-onde vert d"></div><div class="s-heros danse">${MASC_INTRO}</div><div class="s-touches"><span><kbd>⌃⌥D</kbd>open</span><span><kbd>⌃⌥Y</kbd>allow</span><span><kbd>⌃⌥N</kbd>deny</span></div>`, "s6")
   }
@@ -14845,12 +15416,13 @@ function lignesDiag() {
     d.claude ? ["ok", "Claude Code", d.commande && d.app ? "Found in the Claude app and in the terminal" : d.commande ? "Found in the terminal. The Claude app is optional" : "Found in the Claude app. The terminal version is optional", ""] : att("installer") ? ["attente", "Claude Code", "Finish the installation in the window that opened", b("installer", "Open again", false)] : ["non", "Claude Code", d.app ? "The Claude app is here, but its Code tab was never opened" : "Not on this Mac yet. Astro needs it to work", (d.app ? b("app", "Open Code tab", false) : b("telecharger", "Get the app", false)) + b("installer", "Install for me")],
     !d.claude ? ["vide", "Signed in for tasks", "Comes after Claude Code", ""] : d.connecte ? ["ok", "Signed in for tasks", `Tasks can run on their own${plan}`, ""] : d.connecte === null ? ["attente", "Signed in for tasks", "Claude Code did not answer yet. Still trying", b("connexion", "Sign in", false)] : att("connexion") ? ["attente", "Signed in for tasks", "Finish signing in, in the window that opened", b("connexion", "Open again", false)] : ["non", "Signed in for tasks", d.claude === "app" ? "The app has its own sign-in. Tasks need this one, once" : "One more step: press Sign in, then come back here", b("connexion", "Sign in")],
     d.hooks.ok ? ["ok", "Requests in the notch", "Every Claude Code chat can ask you here", ""] : !d.claude && !d.app ? ["vide", "Requests in the notch", "Comes after Claude Code", ""] : ["non", "Requests in the notch", d.hooks.erreur || "Not connected yet", b("verifier", "Check again", false)],
+    ...d.gpt?.installe ? [d.gpt.connecte ? ["ok", "GPT", "Signed in. Connect its requests later in Settings", ""] : ["option", "GPT", "Optional. Found on this Mac, signed out", `<button class="btn gris" data-gpt="connexion">Sign in</button>`]] : [],
     d.dossier.ok ? ["ok", "Work folder", `Tasks work in ${esc(d.dossier.chemin)}`, ""] : ["non", "Work folder", `Astro cannot write in ${esc(d.dossier.chemin)}`, ""]
   ];
 }
 const bilanDiag = () => {
   const d = diag;
-  return !d ? "" : !d.claude && !d.app ? "Astro opens, but needs Claude Code to be useful" : !d.claude ? "Almost there: one step left for Claude Code" : !d.connecte ? "Requests and chats work. Sign in to run tasks" : !d.hooks.ok ? "Tasks work. Requests still need a fix" : "Everything works. You are ready";
+  return !d ? "" : !d.claude && !d.app ? d.gpt?.connecte ? "GPT is ready. Add Claude whenever you like" : "Astro opens, but needs Claude Code to be useful" : !d.claude ? "Almost there: one step left for Claude Code" : !d.connecte ? "Requests and chats work. Sign in to run tasks" : !d.hooks.ok ? "Tasks work. Requests still need a fix" : "Everything works. You are ready";
 };
 const htmlDiag = () => `<b class="dg-titre">${diag ? bilanDiag() : "Checking your Mac"}</b><div class="dg-l">${lignesDiag().map(ligneDg).join("")}</div>`;
 const etatsDg = {};
@@ -14861,7 +15433,7 @@ const ligneDg = ([e, t, p, bt]) => {
   return `<div class="dg dg-${e} ${neuf ? "neuf" : ""}"><i aria-hidden="true">${e === "ok" ? '<svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-8.5"/></svg>' : e === "non" ? "!" : ""}</i><div><b>${t}</b><span>${p}</span></div>${bt ? `<em>${bt}</em>` : ""}</div>`;
 };
 let etapeDepuis = 0;
-const diagPret = () => !!diag && !!diag.claude && diag.connecte === true && diag.hooks.ok && diag.dossier.ok;
+const diagPret = () => !!diag && diag.dossier.ok && (!!diag.claude && diag.connecte === true && diag.hooks.ok || !diag.claude && !diag.app && diag.gpt?.connecte === true);
 const accesPret = () => !!acces && ACCES.every(([k, , , , facultatif]) => facultatif || acces[k] === "ok" || acces[k] === "refuse");
 function majSuite() {
   const b = $("tuSuite"), l = document.querySelector('[data-tu="plus-tard"]');
@@ -15131,7 +15703,7 @@ function relayerEffets() {
     r: Math.min(r.height / 2, parseFloat(style.borderBottomLeftRadius) || 18),
     ep: parseFloat(getComputedStyle(document.body).getPropertyValue("--ep")) || 9
   } : null;
-  const ef = { forme, travail: travaille(), alerte: demandes().length > 0, finis: [...ids("done"), ...(etat.chatsFinis || []).map((c) => c.session + ":" + c.fin)], enCours: ids("doing"), archives: ids("archive"), demandes: demandes().map((d) => d.id), accordees: (etat.demandes || []).filter((d) => d.statut === "allow" && !d.auto).map((d) => d.id), tours: (etat.chats || []).filter((c) => c.tour).map((c) => c.session + ":" + c.tour), apercu: etat.apercu || null, versionUi: etat.versionUi || null };
+  const ef = { forme, travail: travaille(), alerte: demandes().length > 0, finis: [...ids("done"), ...(etat.chatsFinis || []).filter((c) => c.sorte !== "pause").map((c) => c.session + ":" + c.fin)], enCours: ids("doing"), archives: ids("archive"), demandes: demandes().map((d) => d.id), accordees: (etat.demandes || []).filter((d) => d.statut === "allow" && !d.auto).map((d) => d.id), tours: (etat.chats || []).filter((c) => c.tour).map((c) => c.session + ":" + c.tour), apercu: etat.apercu || null, versionUi: etat.versionUi || null };
   const j = JSON.stringify(ef);
   if (j !== relayerEffets.j) {
     relayerEffets.j = j;
@@ -15368,6 +15940,10 @@ function suivreFins() {
   for (const c of fins.slice().reverse()) if (!finsVues.has(cleFin(c))) {
     finsVues.add(cleFin(c));
     annonceFile.push(c);
+    if (c.sorte === "pause") {
+      son("debut");
+      continue;
+    }
     son("fini");
     haptique("levelChange");
     animerMascotte("danse");
@@ -15386,8 +15962,9 @@ function montrerAnnonce() {
   annonceChat = annonceFile.pop();
   const autres = annonceFile.length;
   const d = annonceChat.fin - (+annonceChat.debut || annonceChat.fin), duree = d > 6e4 ? Math.round(d / 6e4) + " min" : d > 0 ? Math.max(1, Math.round(d / 1e3)) + " s" : "";
-  $("annonceT").textContent = annonceChat.titre || annonceChat.dossier || "Claude chat";
-  $("annonceM").textContent = annonceChat.maj ? "Update" : duree ? "Done · " + duree : "Done";
+  $("annonceT").textContent = annonceChat.titre || annonceChat.dossier || `${nomIA(annonceChat)} chat`;
+  $("annonce").classList.toggle("pause", annonceChat.sorte === "pause");
+  $("annonceM").textContent = annonceChat.maj ? "Update" : annonceChat.sorte === "pause" ? annonceChat.plan?.total ? `Paused · ${nomPlan(annonceChat.plan)}` : "Command still running" : duree ? "Done · " + duree : "Done";
   $("annonceR").textContent = annonceChat.recap || (annonceChat.outils ? annonceChat.outils + " actions, nothing left waiting on you" : "Nothing left waiting on you");
   $("annonceN").textContent = autres ? "+" + autres : "";
   const an = $("annonce");
@@ -15465,7 +16042,7 @@ for (const id of ["avMini", "av", "avBan"]) {
   const m = $(id);
   if (m && !m.querySelector(".poussiere-m")) m.insertAdjacentHTML("afterbegin", `<span class="poussiere-m" aria-hidden="true">${"<i></i>".repeat(6)}</span>`);
 }
-let editBrouillon = null, minuteurEdit;
+let reprise = null, editBrouillon = null, minuteurEdit;
 const etatEdit = (t) => {
   const n = $("edEtat");
   if (n) n.textContent = t;

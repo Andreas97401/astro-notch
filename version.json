@@ -1,5 +1,5 @@
 {
-  "version": "0.4.4",
+  "version": "0.5.0",
   "depot": "Andreas97401/astro-notch",
-  "notes": ["The tour works with Reduce Motion", "Tested on a brand-new Mac"]
+  "notes": ["Ask Claude or GPT right from Home", "GPT chats, requests, tasks and limits", "A chat waiting for an agent is no longer announced as done", "Requests no longer expire while Claude waits"]
 }

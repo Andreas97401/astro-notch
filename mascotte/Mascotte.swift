@@ -617,7 +617,12 @@ final class Appli: NSObject, NSApplicationDelegate {
             }
         }.resume()
     }
-    func applicationWillTerminate(_ n: Notification) { serveur?.terminate() }
+
+    func applicationWillTerminate(_ n: Notification) {
+        var r = URLRequest(url: URL(string: "\(BASE)/api/confiance/oublier")!); r.httpMethod = "POST"; r.timeoutInterval = 0.8; r.setValue("1", forHTTPHeaderField: "x-duet"); r.httpBody = Data("{}".utf8)
+        let fait = DispatchSemaphore(value: 0); URLSession.shared.dataTask(with: r) { _, _, _ in fait.signal() }.resume(); _ = fait.wait(timeout: .now() + 0.9)
+        serveur?.terminate()
+    }
 }
 
 signal(SIGTERM, SIG_IGN)

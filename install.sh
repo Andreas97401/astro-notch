@@ -67,6 +67,7 @@ cat > "$PLIST" <<PL
 	<key>EnvironmentVariables</key><dict>
 		<key>PATH</key><string>$HOME/.local/bin:${NODE:h}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
 ${CLAUDE_CONFIG_DIR:+		<key>CLAUDE_CONFIG_DIR</key><string>$CLAUDE_CONFIG_DIR</string>
+}${CODEX_HOME:+		<key>CODEX_HOME</key><string>$CODEX_HOME</string>
 }		<key>DUET_PORT</key><string>$PORT</string>
 		<key>DUET_DIR</key><string>$STATE</string>
 		<key>DUET_TRAVAIL</key><string>$WORK</string>

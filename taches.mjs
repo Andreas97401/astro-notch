@@ -71,7 +71,7 @@ export function lireEvenement(t, ligne) {
     return change;
   }
   if (ev.type === "result") {
-    t.statut = ev.is_error ? "error" : "done";
+    t.statut = ev.is_error && t.arret ? "stopped" : ev.is_error ? "error" : "done";
     t.resultat = String(ev.result || "").slice(0, 6e3);
     t.duree = ev.duration_ms;
     t.cout = ev.total_cost_usd;
@@ -83,7 +83,8 @@ export function lireEvenement(t, ligne) {
 }
 export function creerTaches({ racine, claude, lire, ecrire, lancer = spawn, apresMaj = () => {
 }, duetUrl = `http://127.0.0.1:${process.env.DUET_PORT || String(4418 + Math.max(0, (process.getuid?.() ?? 501) - 501))}`, surUsage = () => {
-}, parallele = () => 1 }) {
+}, surGpt = () => {
+}, codex = () => null, parallele = () => 1 }) {
   const enCours = /* @__PURE__ */ new Map();
   const file = [];
   const maj = (id, f) => {
@@ -117,7 +118,14 @@ export function creerTaches({ racine, claude, lire, ecrire, lancer = spawn, apre
     if (t.reprend) args.push("--resume", t.reprend);
     const env = { ...process.env, ASTRO_SESSION: "1" };
     delete env.CLAUDE_CODE_SESSION_ATTENDED;
-    const p = lancer(typeof claude === "function" ? claude() : claude, args, { cwd: t.cwd || racine, env });
+    const cwd = t.cwd || racine, outilGpt = t.ia === "gpt" ? codex() : null;
+    const p = t.ia === "gpt" ? lancer(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), "gpt-tache.mjs"), "-"], { cwd, env: { ...env, DUET_URL: duetUrl, DUET_CARTE: t.carte || "", ASTRO_TACHE: "1" } }) : lancer(typeof claude === "function" ? claude() : claude, args, { cwd, env });
+    if (t.ia === "gpt") {
+      try {
+        p.stdin?.write(JSON.stringify({ demande: t.demande, consigne: CONSIGNE_TACHE, reprend: t.reprend, codex: outilGpt || "codex", titre: t.titre || "" }));
+      } catch {
+      }
+    }
     enCours.set(id, p);
     maj(id, (x) => {
       x.statut = "running";
@@ -146,6 +154,12 @@ export function creerTaches({ racine, claude, lire, ecrire, lancer = spawn, apre
         } catch {
         }
       }
+      for (const l of lignes) if (l.includes('"gpt_limites"')) {
+        try {
+          surGpt(JSON.parse(l).limites);
+        } catch {
+        }
+      }
       const e2 = lire();
       const x = (e2.taches || []).find((y) => y.id === id);
       if (!x) return;
@@ -158,7 +172,7 @@ export function creerTaches({ racine, claude, lire, ecrire, lancer = spawn, apre
       err = (err + d).slice(-600);
     });
     p.on("error", (x) => {
-      err = x.code === "ENOENT" ? "Claude Code isn't installed on this Mac." : `Claude Code could not start: ${x.message}`;
+      err = x.code === "ENOENT" ? `${t.ia === "gpt" ? "GPT" : "Claude Code"} isn't installed on this Mac.` : `${t.ia === "gpt" ? "GPT" : "Claude Code"} could not start: ${x.message}`;
       p.emit("close", -1);
     });
     p.on("close", (code) => {
@@ -169,7 +183,7 @@ export function creerTaches({ racine, claude, lire, ecrire, lancer = spawn, apre
       maj(id, (x) => {
         if (x.statut === "running") {
           x.statut = x.arret ? "stopped" : "error";
-          x.resultat = x.arret ? x.resultat && x.resultat.startsWith("Stopped") ? x.resultat : "Stopped." : err.trim() || `Claude Code exited (code ${code}).`;
+          x.resultat = x.arret ? x.resultat && x.resultat.startsWith("Stopped") ? x.resultat : "Stopped." : err.trim() || `${x.ia === "gpt" ? "GPT" : "Claude Code"} exited (code ${code}).`;
           x.fin = (/* @__PURE__ */ new Date()).toISOString();
         }
       });
@@ -229,12 +243,12 @@ export function creerTaches({ racine, claude, lire, ecrire, lancer = spawn, apre
     process.exit(0);
   });
   return {
-    ajouter(demande, reprendDe = null, carte = null, cwd = null, session = null) {
+    ajouter(demande, reprendDe = null, carte = null, cwd = null, session = null, { ia = "claude", titre = "" } = {}) {
       demande = String(demande || "").trim().slice(0, 2e5);
       if (!demande) throw new Error("demande vide");
       const e = lire();
       const avant = reprendDe && (e.taches || []).find((x) => x.id === reprendDe);
-      const t = { id: crypto.randomBytes(6).toString("hex"), demande, statut: "queued", cree: (/* @__PURE__ */ new Date()).toISOString(), etapes: [], reprend: avant?.session || session || null, suiteDe: avant?.id || null, carte, cwd };
+      const t = { id: crypto.randomBytes(6).toString("hex"), demande, statut: "queued", cree: (/* @__PURE__ */ new Date()).toISOString(), etapes: [], reprend: avant?.session || session || null, suiteDe: avant?.id || null, carte, cwd, ...ia === "gpt" ? { ia: "gpt", titre: String(titre).slice(0, 80) } : {} };
       const vieilles = e.taches || [];
       const vivantes = vieilles.filter((x) => /running|queued/.test(x.statut));
       e.taches = [t, ...vivantes, ...vieilles.filter((x) => !/running|queued/.test(x.statut)).slice(0, 10)];

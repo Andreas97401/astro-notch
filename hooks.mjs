@@ -1,7 +1,15 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-export const EVENEMENTS = { PermissionRequest: 1800, PostToolUse: 5, PostToolUseFailure: 5, PermissionDenied: 5, Stop: 5, UserPromptSubmit: 5 };
+export const EVENEMENTS = {
+  PermissionRequest: 21600,
+  /* 6 h : une demande ne quitte plus l'encoche au bout de 29 min alors que Claude attend encore (01/12) */
+  PostToolUse: 5,
+  PostToolUseFailure: 5,
+  PermissionDenied: 5,
+  Stop: 5,
+  UserPromptSubmit: 5
+};
 export function cheminNode({ exec = process.execPath, existe = fs.existsSync, reel = fs.realpathSync } = {}) {
   for (const c of ["/opt/homebrew/bin/node", "/usr/local/bin/node"]) try {
     if (existe(c) && reel(c) === reel(exec)) return c;
@@ -39,7 +47,7 @@ export function verifierHooks({ fichier = fichierReglages(), script, reparer = t
   const voulu = (ev) => commandeHook(ev, script, { port }), nous = (h) => String(h?.command || "").includes(`"${script}"`), manquants = [];
   for (const ev of Object.keys(EVENEMENTS)) {
     const trouves = (s.hooks[ev] || []).flatMap((g) => (Array.isArray(g?.hooks) ? g.hooks : []).filter(nous));
-    if (trouves.length === 1 && trouves[0].command === voulu(ev)) continue;
+    if (trouves.length === 1 && trouves[0].command === voulu(ev) && trouves[0].timeout === EVENEMENTS[ev]) continue;
     manquants.push(ev);
     if (!reparer) continue;
     s.hooks[ev] = (s.hooks[ev] || []).map((g) => Array.isArray(g?.hooks) ? { ...g, hooks: g.hooks.filter((h) => !nous(h)) } : g).filter((g) => !Array.isArray(g?.hooks) || g.hooks.length);

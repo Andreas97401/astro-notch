@@ -4,12 +4,14 @@ import path from "node:path";
 import http from "node:http";
 import crypto from "node:crypto";
 import { spawn, execFile } from "node:child_process";
+import { suivrePlan, resumePlan, sorteDeFin } from "./chats.mjs";
+import { hoteValide, lienChat, lienNouveau, trouverCodex, lireEtatGpt, poserCrochets, retirerCrochets, crochetsPoses, fichierCrochets, dossierCodex, appGpt } from "./gpt.mjs";
 import { fileURLToPath } from "node:url";
 import { creerTaches } from "./taches.mjs";
 import { racineGit, creerCopie, diffCopie, appliquerCopie, jeterCopie } from "./copie.mjs";
-import { verifierHooks } from "./hooks.mjs";
+import { verifierHooks, fichierReglages } from "./hooks.mjs";
 import { champsDe, resoudre } from "./hook-accord.mjs";
-import { lancerSuggestions } from "./suggerer.mjs";
+import { lancerSuggestions, lancerSuggestionsGpt } from "./suggerer.mjs";
 import { ajouterCarte, deplacer, suivreTaches, proposerDepuisPasse, promptCarte, rejeter, enfantsPrets, libererEnfants, modifierCarte, lienClaude, OU_LANCER } from "./tableau.mjs";
 import { signauxMails, signauxFactures, signauxJour, lireReponseClaude, integrer, passeDue } from "./lib.mjs";
 const lienPropre = () => null, idPost = () => null, lirePost = async () => {
@@ -27,6 +29,7 @@ const DIR = process.env.DUET_DIR || path.join(os.homedir(), ".local/state", DEMO
 const ETAT = path.join(DIR, "etat.json");
 const NOTES = path.join(DIR, "notes");
 const REGLAGES_DEFAUT = {
+  ia: "claude",
   listes: [],
   // premières listes choisies toutes seules à la première lecture (avant : les listes the user, inconnues ailleurs)
   sons: true,
@@ -79,7 +82,7 @@ export function questionsDe(i) {
 }
 const portNormal = 4418 + Math.max(0, (process.getuid?.() ?? 501) - 501), portHooks = process.env.DUET_PORT && +process.env.DUET_PORT !== portNormal ? +process.env.DUET_PORT : null;
 const appClaude = () => ["/Applications/Claude.app", path.join(os.homedir(), "Applications/Claude.app")].some((f) => fs.existsSync(f));
-export async function diagnostic({ claude = trouverClaude(), app = appClaude(), script, executer } = {}) {
+export async function diagnostic({ claude = trouverClaude(), app = appClaude(), script, executer, reparer = true } = {}) {
   const exe = executer || ((f, a) => new Promise((ok) => execFile(f, a, { timeout: 15e3, env: { ...process.env, CLAUDECODE: "", CLAUDE_CODE_ENTRYPOINT: "" } }, (e, out) => ok({ code: e ? e.killed ? "lent" : e.code ?? 1 : 0, sortie: String(out || "") }))));
   let connecte = null, formule = "";
   if (claude) {
@@ -100,7 +103,7 @@ export async function diagnostic({ claude = trouverClaude(), app = appClaude(), 
   }
   let hooks = { ok: false };
   try {
-    hooks = verifierHooks({ script, creer: !!claude || app, port: portHooks });
+    hooks = verifierHooks({ script, reparer, creer: !!claude || app, port: portHooks });
   } catch (e) {
     hooks = { ok: false, erreur: String(e.message).slice(0, 160) };
   }
@@ -112,6 +115,15 @@ export async function diagnostic({ claude = trouverClaude(), app = appClaude(), 
     dossier = false;
   }
   return { app, commande: claude?.source === "commande" || claude?.source === "reglage", claude: claude?.source || null, connecte, formule, rappels, hooks: { ok: !!hooks.ok, erreur: hooks.erreur || null }, dossier: { ok: dossier, chemin: RACINE.replace(os.homedir(), "~") } };
+}
+export function lireConfiance(f, maintenant = Date.now()) {
+  try {
+    if (maintenant - fs.statSync(f).mtimeMs > 18e4) return [];
+    const l = JSON.parse(fs.readFileSync(f, "utf8"));
+    return Array.isArray(l) ? l.filter((x) => Array.isArray(x) && typeof x[0] === "string" && x[0] && x[1] && typeof x[1] === "object").slice(0, 50) : [];
+  } catch {
+    return [];
+  }
 }
 export const reglages = (e) => ({ ...REGLAGES_DEFAUT, ...Object.fromEntries(Object.entries(e?.reglages || {}).filter(([k]) => k in REGLAGES_DEFAUT)) });
 const jourLocal = () => new Intl.DateTimeFormat("en-CA", { timeZone: void 0 }).format(/* @__PURE__ */ new Date());
@@ -362,7 +374,9 @@ function serveur(port) {
     for (const c of finies) {
       if (c.ouvrirQuandFini) {
         c.ouvrirQuandFini = false;
-        setTimeout(() => ouvrirChat(c.session, c.titre), 1500);
+        if (c.ia === "gpt") execFile("/usr/bin/open", [lienChat(`gpt_${c.session}`)], () => {
+        });
+        else setTimeout(() => ouvrirChat(c.session, c.titre), 1500);
       }
       const a = c.creditAvant, n = e.usage?.cinq;
       c.credit = a && n && a.reset === n.reset ? Math.max(0, n.util - a.util) : null;
@@ -481,6 +495,37 @@ function serveur(port) {
       if (!u?.cinq || u.cinq.reset && u.cinq.reset * 1e3 < Date.now()) sonderUsage();
     }, 6e4);
   }
+  const SCRIPT_GPT = path.join(ICI, "hook-gpt.mjs"), gpt = { etat: null, enCours: null, vu: 0 };
+  const noterGpt = (x) => {
+    if (gpt.etat) gpt.etat = { ...gpt.etat, ...x };
+  };
+  const lireGpt = (forcer = false) => {
+    if (DEMO) return Promise.resolve(gpt.etat);
+    if (gpt.enCours) return gpt.enCours;
+    if (!forcer && Date.now() - gpt.vu < 2e4) return Promise.resolve(gpt.etat);
+    gpt.vu = Date.now();
+    return gpt.enCours = (async () => {
+      try {
+        if (!await autreAstro(fichierCrochets(), "hook-gpt.mjs") && ["oui", "partiel"].includes(crochetsPoses({ script: SCRIPT_GPT }))) try {
+          const r2 = poserCrochets({ script: SCRIPT_GPT, port: portHooks });
+          if (r2.changes.length) console.log((/* @__PURE__ */ new Date()).toISOString(), "crochets GPT remis :", r2.changes.join(", "));
+        } catch {
+        }
+        const r = await lireEtatGpt({ script: SCRIPT_GPT });
+        if (!r.limites && gpt.etat?.limites && r.connecte !== false) r.limites = gpt.etat.limites;
+        gpt.etat = r;
+        return r;
+      } finally {
+        gpt.enCours = null;
+      }
+    })();
+  };
+  if (!DEMO) {
+    setTimeout(() => lireGpt(true).catch(() => {
+    }), 4e3);
+    setInterval(() => lireGpt(true).catch(() => {
+    }), 5 * 6e4).unref?.();
+  }
   const taches = creerTaches({
     racine: RACINE,
     claude: binClaude,
@@ -490,6 +535,8 @@ function serveur(port) {
     apresMaj,
     duetUrl: `http://127.0.0.1:${port}`,
     surUsage: noterUsage,
+    surGpt: (l) => noterGpt({ limites: l }),
+    codex: () => trouverCodex()?.chemin,
     parallele: () => reglages(lireEtat()).parallele
   });
   const creditRestant = (e) => {
@@ -497,17 +544,31 @@ function serveur(port) {
     const v = [r(u?.cinq), r(u?.semaine)].filter((x) => x !== null);
     return v.length ? { reste: Math.min(...v), reset: (r(u?.cinq) ?? 2) <= (r(u?.semaine) ?? 2) ? u.cinq?.reset : u.semaine?.reset } : null;
   };
+  const gptPret = () => !!trouverCodex() && gpt.etat?.connecte !== false, claudeHors = () => !trouverClaude() || sonde.etat === "deconnecte";
+  const choisirIA = (c, e) => {
+    c.ia ||= c.session || c.reprendre || c.tacheId ? "claude" : (reglages(e).ia === "gpt" || claudeHors()) && gptPret() ? "gpt" : "claude";
+    if (c.ia === "gpt" && !c.session && !c.reprendre && !trouverCodex() && trouverClaude()) c.ia = "claude";
+  };
   const lancerDansApp = (id, ou) => {
     const e = lireEtat();
     const c = (e.cartes || []).find((x) => x.id === id);
     if (!c) return;
+    choisirIA(c, e);
     c.colonne = "doing";
-    c.mode = ou === "chat" ? "chat" : "app";
+    c.mode = ou === "chat" && c.ia !== "gpt" ? "chat" : "app";
     c.session = null;
     c.tacheId = null;
     c.erreur = null;
     ecrireEtat(e);
-    const lien = lienClaude(c, ou, (p) => {
+    const lien = c.ia === "gpt" ? lienNouveau(promptCarte(c).length > 13e3 ? (() => {
+      const f = path.join(DIR, `task-${c.id}.md`);
+      fs.writeFileSync(f, promptCarte(c));
+      return `Read this file first, it is the full task: ${f}
+
+${promptCarte(c).slice(0, 1500)}…`;
+    })() : promptCarte(c), RACINE, `
+
+[duet:${c.id}]`) : lienClaude(c, ou, (p) => {
       const f = path.join(DIR, `task-${c.id}.md`);
       fs.writeFileSync(f, p);
       return f;
@@ -518,7 +579,7 @@ function serveur(port) {
         if (k) {
           k.colonne = "todo";
           k.mode = null;
-          k.erreur = "The Claude app is not installed on this Mac. Install it, or choose Background in Settings.";
+          k.erreur = `The ${c.ia === "gpt" ? "ChatGPT" : "Claude"} app is not installed on this Mac. Install it, or choose Background in Settings.`;
         }
       });
     });
@@ -533,7 +594,8 @@ function serveur(port) {
     c.mode = "fond";
     c.ouvrir = null;
     c.erreur = null;
-    c.creditAvant = e.usage?.cinq ? { util: e.usage.cinq.util, reset: e.usage.cinq.reset } : null;
+    choisirIA(c, e);
+    c.creditAvant = c.ia !== "gpt" && e.usage?.cinq ? { util: e.usage.cinq.util, reset: e.usage.cinq.reset } : null;
     const isole = c.isole || reglages(e).isoler;
     if (isole && !c.copie) {
       try {
@@ -549,17 +611,39 @@ function serveur(port) {
     const reprise = c.reprendre;
     c.reprendre = null;
     if (reprise) ecrireEtat(e);
-    const t = c.retour && (c.tacheId || c.session) ? taches.ajouter(c.retour, c.tacheId, id, c.copie?.chemin || null, c.session || null) : reprise ? taches.ajouter("You were interrupted while working on this task. Continue where you left off and finish it.", null, id, c.copie?.chemin || null, reprise) : taches.ajouter(promptCarte(c), null, id, c.copie?.chemin || null);
+    const qui = { ia: c.ia === "gpt" ? "gpt" : "claude", titre: c.titre };
+    const t = c.retour && (c.tacheId || c.session) ? taches.ajouter(c.retour, c.tacheId, id, c.copie?.chemin || null, c.session || null, qui) : reprise ? taches.ajouter("You were interrupted while working on this task. Continue where you left off and finish it.", null, id, c.copie?.chemin || null, reprise, qui) : taches.ajouter(promptCarte(c), null, id, c.copie?.chemin || null, null, qui);
     const e2 = lireEtat();
     const c2 = e2.cartes.find((x) => x.id === id);
     c2.tacheId = t.id;
     ecrireEtat(e2);
   };
-  const chats = /* @__PURE__ */ new Map(), chatsFinis = [];
-  const confiance = /* @__PURE__ */ new Map();
+  const chats = /* @__PURE__ */ new Map(), chatsFinis = [], plansPause = /* @__PURE__ */ new Map();
+  const FICHIER_CONF = path.join(DIR, "confiance.json"), confiance = new Map(lireConfiance(FICHIER_CONF));
+  const garderConfiance = () => {
+    if (DEMO) return;
+    try {
+      const t = FICHIER_CONF + ".tmp";
+      fs.mkdirSync(DIR, { recursive: true });
+      fs.writeFileSync(t, JSON.stringify([...confiance]), { mode: 384 });
+      fs.renameSync(t, FICHIER_CONF);
+    } catch {
+    }
+  };
+  for (const m of ["set", "delete", "clear"]) {
+    const f = confiance[m].bind(confiance);
+    confiance[m] = (...a) => {
+      const r = f(...a);
+      garderConfiance();
+      return r;
+    };
+  }
+  if (!DEMO) setInterval(() => {
+    if (confiance.size) garderConfiance();
+  }, 3e4).unref?.();
   const CHOIX = ["AskUserQuestion", "ExitPlanMode"];
   const chatsVivants = () => {
-    for (const [k, c] of chats) if (Date.now() - c.maj > 10 * 6e4) chats.delete(k);
+    for (const [k, c] of chats) if (Date.now() - c.maj > (c.attend ? 60 : 10) * 6e4) chats.delete(k);
     return [...chats.values()].sort((a, b) => b.maj - a.maj);
   };
   const locale = versionLocale(ICI), maj = locale ? { statut: "inconnu", version: locale.version } : { statut: "dev" };
@@ -658,8 +742,29 @@ function serveur(port) {
   }, 1e3);
   garderBon();
   setInterval(garderBon, 5 * 6e4);
-  const garderHooks = () => {
+  const autreAstro = async (fichier = fichierReglages(), nom = "hook-accord.mjs") => {
+    let t = "";
+    try {
+      t = fs.readFileSync(fichier, "utf8");
+    } catch {
+      return false;
+    }
+    const k = t.indexOf(`\\"${path.join(ICI, nom)}\\" PermissionRequest`);
+    if (k < 0) return false;
+    const m = t.slice(Math.max(0, k - 300), k).match(/(?:DUET_PORT=(\d{4,5}) )?\\"[^"\\]*\\" $/);
+    if (!m) return false;
+    const sien = +(m[1] || portNormal);
+    if (sien === port) return false;
+    try {
+      const r = await fetch(`http://127.0.0.1:${sien}/api/etat`, { headers: { "x-duet": "1" }, signal: AbortSignal.timeout(1500) });
+      return r.ok && "versionUi" in await r.json();
+    } catch {
+      return false;
+    }
+  };
+  const garderHooks = async () => {
     if (DEMO) return;
+    if (await autreAstro()) return;
     try {
       const r = verifierHooks({ script: path.join(ICI, "hook-accord.mjs"), creer: !!trouverClaude() || appClaude(), port: portHooks });
       if (r.repare) console.log((/* @__PURE__ */ new Date()).toISOString(), "hooks remis :", r.manquants.join(", "));
@@ -676,7 +781,7 @@ function serveur(port) {
     try {
       const e = lireEtat(), t = Date.now();
       let n = 0;
-      for (const d of e.demandes || []) if (d.statut === "attente" && t - Date.parse(d.cree) > (d.origine === "chat" ? 31 : 11) * 6e4) {
+      for (const d of e.demandes || []) if (d.statut === "attente" && t - Date.parse(d.cree) > (d.origine !== "chat" ? 11 : d.pid ? 361 : 31) * 6e4) {
         d.statut = "expire";
         d.repondu = (/* @__PURE__ */ new Date()).toISOString();
         n++;
@@ -822,8 +927,8 @@ function serveur(port) {
       };
       if (req.method === "POST" && req.url === "/api/chats/ouvrir") {
         const b = await corpsJson(req), h = String(b.hote || "");
-        if (!/^local_[\w-]{8,80}$/.test(h)) return json(400, {});
-        execFile("/usr/bin/open", [`claude://claude.ai/epitaxy/${h}`], () => {
+        if (!hoteValide(h)) return json(400, {});
+        execFile("/usr/bin/open", [lienChat(h)], () => {
         });
         return json(200, { ok: true });
       }
@@ -831,19 +936,41 @@ function serveur(port) {
         const b = await corpsJson(req), id = String(b.session || "").slice(0, 80);
         if (!id) return json(400, {});
         if (b.fin) {
-          const c2 = chats.get(id);
+          const c2 = chats.get(id), sorte = sorteDeFin(b.vol, c2?.planVieux ? null : c2?.plan);
+          if (c2 && sorte === "continue") {
+            c2.attend = { agents: Math.min(99, +b.vol.agents || 1), depuis: Date.now() };
+            c2.outil = "";
+            c2.etapes = [];
+            c2.maj = Date.now();
+            return json(200, { sorte });
+          }
           chats.delete(id);
-          if (c2) chatsFinis.unshift({ ...c2, fin: Date.now(), recap: String(b.recap || "").slice(0, 160) });
+          if (c2?.liste && sorte === "pause") {
+            plansPause.set(id, c2.liste);
+            if (plansPause.size > 40) plansPause.delete(plansPause.keys().next().value);
+          } else plansPause.delete(id);
+          if (c2) chatsFinis.unshift({ ...c2, sorte, plan: sorte === "pause" ? c2.plan : null, commandes: Math.min(99, +b.vol?.commandes || 0), liste: void 0, attend: void 0, fin: Date.now(), recap: String(b.recap || "").slice(0, 160) });
           chatsFinis.splice(5);
-          return json(200, {});
+          return json(200, { sorte });
         }
-        const c = chats.get(id) || { session: id, debut: Date.now(), titre: "", outils: 0 };
+        const c = chats.get(id) || { session: id, debut: Date.now(), titre: "", outils: 0, ...plansPause.has(id) ? { liste: plansPause.get(id), plan: resumePlan(plansPause.get(id)), planVieux: true } : {} };
+        c.attend = void 0;
+        if (b.ia === "gpt") c.ia = "gpt";
         if (b.titre) c.titre = String(b.titre).slice(0, 80);
         if (b.dossier) c.dossier = String(b.dossier).slice(0, 60);
-        if (/^local_[\w-]{8,80}$/.test(String(b.hote || ""))) c.hote = b.hote;
+        if (hoteValide(b.hote)) c.hote = b.hote;
         if (b.debut) {
           c.etapes = [];
           c.tour = Date.now();
+          if (c.plan && c.plan.fait === c.plan.total) {
+            c.liste = null;
+            c.plan = null;
+          } else if (c.plan) c.planVieux = true;
+        }
+        if (b.liste) {
+          c.liste = suivrePlan(c.liste, b.liste.outil, b.liste.entree, b.liste.reponse) || c.liste;
+          c.plan = resumePlan(c.liste);
+          c.planVieux = void 0;
         }
         if (b.outil) {
           c.outil = String(b.outil).slice(0, 40);
@@ -857,7 +984,7 @@ function serveur(port) {
       if (req.method === "GET" && req.url === "/api/etat") {
         const e = lireEtat();
         const regl = (e.demandes || []).filter((d) => d.statut !== "attente").slice(0, 5);
-        return json(200, { ...e, maj, sonde, shelf: pourPage(e.shelf), cartes: (e.cartes || []).map((c) => c.colonne === "archive" ? { id: c.id, colonne: c.colonne, titre: c.titre } : c), demandes: [...(e.demandes || []).filter((d) => d.statut === "attente"), ...regl], chats: chatsVivants(), chatsFinis: chatsFinis.filter((c) => Date.now() - c.fin < 10 * 6e4), confiance: [...confiance].map(([session, v]) => ({ session, ...v })), demo: DEMO, versionUi: versionUi() });
+        return json(200, { ...e, maj, sonde, gpt: DEMO ? e.gpt || null : gpt.etat, shelf: pourPage(e.shelf), cartes: (e.cartes || []).map((c) => c.colonne === "archive" ? { id: c.id, colonne: c.colonne, titre: c.titre } : c), demandes: [...(e.demandes || []).filter((d) => d.statut === "attente"), ...regl], chats: chatsVivants(), chatsFinis: chatsFinis.filter((c) => Date.now() - c.fin < 10 * 6e4), confiance: [...confiance].map(([session, v]) => ({ session, ...v })), demo: DEMO, versionUi: versionUi() });
       }
       if (req.method === "POST" && req.url === "/api/passe") {
         passe().catch(() => {
@@ -878,7 +1005,7 @@ function serveur(port) {
         e0.suggestion = { statut: "running", n, debut: (/* @__PURE__ */ new Date()).toISOString() };
         ecrireEtat(e0);
         const existantes = (e0.cartes || []).filter((c) => c.colonne !== "done" || Date.now() - new Date(c.fini || 0) < 7 * 864e5).map((c) => c.titre);
-        lancerSuggestions({ claude: binClaude(), racine: RACINE, n, existantes, rejets: e0.rejets || [] }).then((ts) => {
+        (!trouverClaude() && gpt.etat?.connecte ? signauxRappels(reglages(e0).listes).then((rappels) => lancerSuggestionsGpt({ codex: trouverCodex()?.chemin, script: path.join(ICI, "gpt-tache.mjs"), racine: RACINE, n, existantes, rejets: e0.rejets || [], rappels })) : lancerSuggestions({ claude: binClaude(), racine: RACINE, n, existantes, rejets: e0.rejets || [] })).then((ts) => {
           const e = lireEtat();
           e.propositions = ts.map((t) => ({ id: crypto.randomBytes(5).toString("hex"), titre: t.titre, source: t.source, livrable: t.livrable, prompt: t.prompt, minutes: t.minutes }));
           e.suggestion = { statut: "pret", fin: (/* @__PURE__ */ new Date()).toISOString(), n: ts.length };
@@ -894,6 +1021,14 @@ function serveur(port) {
       if (req.method === "POST" && ap) {
         const b = await corpsJson(req).catch(() => ({})), c = (lireEtat().cartes || []).find((x) => x.id === ap[1]);
         if (!c) return json(404, {});
+        if (["claude", "gpt"].includes(b.ia)) patcher((e) => {
+          const k = (e.cartes || []).find((x) => x.id === c.id);
+          if (k && k.ia !== b.ia) {
+            k.ia = b.ia;
+            k.session = null;
+            k.reprendre = null;
+          }
+        });
         if (!DEMO) lancerDansApp(c.id, b.ou === "chat" ? "chat" : "code");
         return json(200, { ok: true });
       }
@@ -906,6 +1041,7 @@ function serveur(port) {
         if (!c) return json(404, { erreur: "carte" });
         c.session = b.session;
         c.transcript = b.transcript;
+        if (b.ia === "gpt") c.ia = "gpt";
         c.chatDebut = (/* @__PURE__ */ new Date()).toISOString();
         c.colonne = "doing";
         ecrireEtat(e);
@@ -916,22 +1052,24 @@ function serveur(port) {
         const e = lireEtat();
         const c = (e.cartes || []).find((x) => x.session && x.session === b.session && x.colonne === "doing" && !x.tacheId);
         if (!c) return json(200, { lie: false });
-        let texte = "";
-        const tr = path.resolve(String(b.transcript || c.transcript || ""));
-        if (!tr.startsWith(path.join(os.homedir(), ".claude/projects") + path.sep)) return json(400, { erreur: "transcript hors de ~/.claude/projects" });
-        try {
-          const lignes = fs.readFileSync(tr, "utf8").trim().split("\n");
-          for (let i = lignes.length - 1; i >= 0 && !texte; i--) {
-            try {
-              const o = JSON.parse(lignes[i]);
-              if (o.type === "assistant") texte = (o.message?.content || []).filter((x) => x.type === "text").map((x) => x.text).join("\n").trim();
-            } catch {
+        let texte = b.ia === "gpt" ? String(b.texte || "").trim() : "";
+        if (b.ia !== "gpt") {
+          const tr = path.resolve(String(b.transcript || c.transcript || ""));
+          if (!tr.startsWith(path.join(os.homedir(), ".claude/projects") + path.sep)) return json(400, { erreur: "transcript hors de ~/.claude/projects" });
+          try {
+            const lignes = fs.readFileSync(tr, "utf8").trim().split("\n");
+            for (let i = lignes.length - 1; i >= 0 && !texte; i--) {
+              try {
+                const o = JSON.parse(lignes[i]);
+                if (o.type === "assistant") texte = (o.message?.content || []).filter((x) => x.type === "text").map((x) => x.text).join("\n").trim();
+              } catch {
+              }
             }
+          } catch {
           }
-        } catch {
         }
         const premiere = c.colonne === "doing";
-        c.resultat = texte.slice(0, 6e3) || c.resultat || "Done in the Claude app.";
+        c.resultat = texte.slice(0, 6e3) || c.resultat || `Done in the ${b.ia === "gpt" ? "ChatGPT" : "Claude"} app.`;
         c.fini = (/* @__PURE__ */ new Date()).toISOString();
         if (premiere) {
           c.colonne = "done";
@@ -953,6 +1091,59 @@ function serveur(port) {
         ecrireEtat(e);
         return json(200, { ajoutees: n });
       }
+      if (req.method === "POST" && req.url === "/api/gpt/lire") return json(200, await lireGpt(true).catch(() => null) || {});
+      if (req.method === "POST" && req.url === "/api/gpt/connecter") {
+        if (DEMO) return json(403, {});
+        if (await autreAstro(fichierCrochets(), "hook-gpt.mjs")) return json(409, { erreur: "Another copy of Astro already answers GPT" });
+        try {
+          const r = poserCrochets({ script: SCRIPT_GPT, port: portHooks });
+          gpt.vu = 0;
+          await lireGpt(true).catch(() => null);
+          return json(200, { ...r, gpt: gpt.etat });
+        } catch (err) {
+          return json(409, { erreur: String(err.message).slice(0, 160) });
+        }
+      }
+      if (req.method === "POST" && req.url === "/api/gpt/deconnecter") {
+        if (DEMO) return json(403, {});
+        try {
+          const r = retirerCrochets({ script: SCRIPT_GPT });
+          await lireGpt(true).catch(() => null);
+          return json(200, r);
+        } catch (err) {
+          return json(409, { erreur: String(err.message).slice(0, 160) });
+        }
+      }
+      if (req.method === "POST" && req.url === "/api/gpt/ouvrir") {
+        const quoi = (await corpsJson(req)).quoi, codex = trouverCodex()?.chemin;
+        if (quoi === "telecharger") {
+          execFile("/usr/bin/open", ["https://chatgpt.com/download"], () => {
+          });
+          return json(200, { ok: true });
+        }
+        if (quoi === "app") {
+          execFile("/usr/bin/open", ["-a", appGpt() || "ChatGPT"], () => {
+          });
+          return json(200, { ok: true });
+        }
+        if (!codex) return json(404, { erreur: "GPT is not on this Mac" });
+        const f = path.join(DIR, `gpt-${quoi === "connexion" ? "connexion" : "approbation"}.command`), q = (x) => `'${String(x).replace(/'/g, `'\\''`)}'`, maison = `export CODEX_HOME=${q(dossierCodex())}
+`;
+        fs.writeFileSync(f, quoi === "connexion" ? `#!/bin/bash
+${maison}echo "Sign in to ChatGPT in the browser page that opens, then come back to Astro."
+${q(codex)} login
+` : `#!/bin/bash
+${maison}clear
+echo "GPT asks you to review new hooks. They are the ones of Astro:"
+echo ${q("  " + SCRIPT_GPT)}
+echo "Choose to review or trust them. If nothing is asked, type /hooks and press Enter."
+echo
+cd ${q(RACINE)} && ${q(codex)}
+`, { mode: 493 });
+        execFile("/usr/bin/open", ["-a", "Terminal", f], () => {
+        });
+        return json(200, { ok: true });
+      }
       if (req.method === "POST" && req.url === "/api/usage") {
         sonderUsage();
         return json(202, lireEtat().usage || {});
@@ -962,9 +1153,9 @@ function serveur(port) {
         return json(200, { installe: !!t, source: t?.source || null, plateforme: process.platform });
       }
       if (req.method === "GET" && req.url === "/api/diagnostic") {
-        const dg = await diagnostic({ script: path.join(ICI, "hook-accord.mjs"), ...DEMO ? { claude: null, app: true } : {} });
+        const dg = await diagnostic({ script: path.join(ICI, "hook-accord.mjs"), reparer: !await autreAstro(), ...DEMO ? { claude: null, app: true } : {} });
         if (dg.connecte) sonderUsage();
-        return json(200, dg);
+        return json(200, { ...dg, gpt: DEMO ? null : await lireGpt().catch(() => null) });
       }
       if (req.method === "POST" && req.url === "/api/claude-cli/ouvrir") {
         const quoi = (await corpsJson(req)).quoi;
@@ -1019,6 +1210,7 @@ echo "Sign in to Claude in the browser page that opens, then come back to Astro.
           r.teteSeuils = { nod: ent(b2.nod, 1.5, 25, SEUILS.nod), shake: ent(b2.shake, 3, 40, SEUILS.shake), ...Number.isFinite(+b2.tilt) && Math.abs(+b2.sens) === 1 ? { tilt: ent(b2.tilt, 6, 40, 14), sens: +b2.sens } : {} };
         }
         if (!OU_LANCER.includes(r.runDans)) r.runDans = "fond";
+        if (!["claude", "gpt"].includes(r.ia)) r.ia = "claude";
         r.parallele = Math.min(5, Math.max(1, Math.round(r.parallele) || 1));
         r.volume = Math.min(1, Math.max(0, +r.volume || 0));
         r.maxCartesRappels = Math.min(100, Math.max(0, Math.round(r.maxCartesRappels) || 0));
@@ -1035,13 +1227,15 @@ echo "Sign in to Claude in the browser page that opens, then come back to Astro.
         if (!b.outil) return json(400, { erreur: "outil manquant" });
         const e = lireEtat();
         const i = b.input || {};
+        const cle = /^[a-f0-9]{16}$/.test(String(b.cle || "")) ? b.cle : void 0, deja = cle && (e.demandes || []).find((x) => x.cle === cle);
+        if (deja) return json(200, { id: deja.id, statut: deja.statut });
         const resume = String(i.command || i.file_path || i.url || i.query || JSON.stringify(i)).replace(/\s+/g, " ").slice(0, 220);
         const court = (x, n) => String(x || "").replace(/\s+/g, " ").trim().slice(0, n);
         const apercu = i.old_string || i.new_string ? { retire: court(i.old_string, 160), ajoute: court(i.new_string, 160) } : i.content ? { ajoute: court(i.content, 200) } : null;
         const carte = (e.cartes || []).find((c) => c.id === b.carte);
         const outil = String(b.outil).replace(/^mcp__[^_]+__/, "");
-        const titre = carte ? `${carte.titre} · wants to run ${outil}` : b.origine === "chat" ? `${b.chat ? `« ${String(b.chat).slice(0, 60)} »` : "A Claude Code chat"} wants to run ${outil}` : null;
-        const d = { id: crypto.randomBytes(6).toString("hex"), outil, resume, titre, statut: "attente", cree: (/* @__PURE__ */ new Date()).toISOString(), carte: b.carte || null, apercu, origine: b.origine || "tache", session: b.session || null, empreinte: b.empreinte || null, champs: b.origine === "chat" ? champsDe(i) : void 0, chat: b.chat ? String(b.chat).slice(0, 80) : null, hote: /^local_[\w-]{8,80}$/.test(String(b.hote || "")) ? b.hote : null };
+        const titre = carte ? `${carte.titre} · wants to run ${outil}` : b.origine === "chat" ? `${b.chat ? `« ${String(b.chat).slice(0, 60)} »` : b.ia === "gpt" ? "A GPT chat" : "A Claude Code chat"} wants to run ${outil}` : null;
+        const d = { id: crypto.randomBytes(6).toString("hex"), cle, outil, resume, titre, statut: "attente", cree: (/* @__PURE__ */ new Date()).toISOString(), carte: b.carte || null, apercu, origine: b.origine || "tache", session: b.session || null, empreinte: b.empreinte || null, champs: b.origine === "chat" ? champsDe(i) : void 0, chat: b.chat ? String(b.chat).slice(0, 80) : null, hote: hoteValide(b.hote) ? b.hote : null, ia: b.ia === "gpt" ? "gpt" : void 0 };
         if (outil === "AskUserQuestion") {
           d.questions = questionsDe(i);
           if (!d.questions.length) return json(400, { erreur: "questions" });
@@ -1089,8 +1283,12 @@ echo "Sign in to Claude in the browser page that opens, then come back to Astro.
         return json(200, { n });
       }
       if (req.method === "POST" && req.url === "/api/hooks/verifier") {
-        garderHooks();
+        await garderHooks();
         return json(200, lireEtat().hooks || {});
+      }
+      if (req.method === "POST" && req.url === "/api/confiance/oublier") {
+        confiance.clear();
+        return json(200, { ok: true });
       }
       if (req.method === "POST" && req.url === "/api/confiance") {
         const b = await corpsJson(req), s = String(b.session || "").slice(0, 80);
@@ -1214,7 +1412,7 @@ echo "Sign in to Claude in the browser page that opens, then come back to Astro.
       if (req.method === "POST" && req.url === "/api/cartes") {
         const b = await corpsJson(req);
         const e = lireEtat();
-        const c = ajouterCarte(e, { ...b, rappel: null, minutes: Number.isFinite(+b.minutes) && +b.minutes > 0 ? Math.min(600, Math.round(+b.minutes)) : null, origine: b.origine === "claude" ? "duet" : "user" });
+        const c = ajouterCarte(e, { ...b, ia: b.ia, rappel: null, minutes: Number.isFinite(+b.minutes) && +b.minutes > 0 ? Math.min(600, Math.round(+b.minutes)) : null, origine: b.origine === "claude" ? "duet" : "user" });
         if (!c) return json(409, { erreur: "Already on the board" });
         ecrireEtat(e);
         if (b.colonne === "doing" && !DEMO) lancerCarte(c.id);
@@ -1230,6 +1428,12 @@ echo "Sign in to Claude in the browser page that opens, then come back to Astro.
         }
         const session = c?.session || (e.taches || []).find((t) => t.id === c?.tacheId)?.session;
         if (!session) return json(404, { erreur: "pas de session pour cette carte" });
+        if (c?.ia === "gpt") {
+          if (!hoteValide(`gpt_${session}`)) return json(404, { erreur: "no chat" });
+          execFile("/usr/bin/open", [lienChat(`gpt_${session}`)], () => {
+          });
+          return json(200, { ok: true, session });
+        }
         ouvrirChat(session, c?.titre);
         return json(200, { ok: true, session });
       }
@@ -1324,6 +1528,23 @@ echo "Sign in to Claude in the browser page that opens, then come back to Astro.
         const b = await corpsJson(req);
         const e = lireEtat();
         if (b.colonne === "archive" && (e.cartes || []).find((x) => x.id === ca[1])?.copie) return json(409, { erreur: "Apply or Discard the copy first" });
+        {
+          const k = (e.cartes || []).find((x) => x.id === ca[1]);
+          if (k && ["claude", "gpt"].includes(b.ia) && k.colonne === "todo" && k.ia !== b.ia) {
+            k.ia = b.ia;
+            if (k.retour) {
+              k.prompt = `${promptCarte(k)}
+
+Feedback on a first version: ${k.retour}`;
+              k.retour = null;
+            }
+            if (k.session || k.reprendre || k.tacheId) {
+              k.reprendre = null;
+              k.session = null;
+              k.tacheId = null;
+            }
+          }
+        }
         const action = deplacer(e, ca[1], b.colonne, !!b.relancer);
         if (!action) return json(404, { erreur: "Task not found" });
         if (action === "refus") return json(409, { erreur: "This task is already done. Use Run again" });
@@ -1414,7 +1635,7 @@ function inscrireChats() {
     if (occupe) return;
     if (!reglages(lireEtat()).inscrireAuto) return;
     const e = lireEtat();
-    const t = (e.taches || []).find((x) => x.session && !x.inscrit && x.statut === "done" && Date.now() - new Date(x.fin || 0) < 30 * 6e4);
+    const t = (e.taches || []).find((x) => x.session && !x.inscrit && x.ia !== "gpt" && x.statut === "done" && Date.now() - new Date(x.fin || 0) < 30 * 6e4);
     if (!t) return;
     const avant = await appDevant();
     if (!avant || avant === CLAUDE_APP) return;

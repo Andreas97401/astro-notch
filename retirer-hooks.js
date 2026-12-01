@@ -1,10 +1,10 @@
-// Removes Astro's hooks from Claude Code's settings. Runs with osascript, so it works even if Node.js is gone.
+// Removes Astro's hooks from Claude Code's settings and from Codex (GPT). Runs with osascript, so it works even if Node.js is gone.
 ObjC.import('Foundation');
 function run(argv) {
   const fm = $.NSFileManager.defaultManager, dossier = argv[0], env = $.NSProcessInfo.processInfo.environment;
-  const cfg = ObjC.unwrap(env.objectForKey('CLAUDE_CONFIG_DIR')), home = ObjC.unwrap(env.objectForKey('HOME'));
+  const cfg = ObjC.unwrap(env.objectForKey('CLAUDE_CONFIG_DIR')), codex = ObjC.unwrap(env.objectForKey('CODEX_HOME')), home = ObjC.unwrap(env.objectForKey('HOME'));
   const vus = {};
-  for (const f0 of [home + '/.claude/settings.json', cfg ? cfg + '/settings.json' : '']) {
+  for (const f0 of [home + '/.claude/settings.json', cfg ? cfg + '/settings.json' : '', home + '/.codex/hooks.json', codex ? codex + '/hooks.json' : '']) {
     if (!f0 || !fm.fileExistsAtPath(f0)) continue;
     const f = ObjC.unwrap($(f0).stringByResolvingSymlinksInPath); if (vus[f]) continue; vus[f] = 1;
     const brut = ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(f, $.NSUTF8StringEncoding, null)); let s;
