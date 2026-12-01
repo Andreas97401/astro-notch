@@ -41,7 +41,7 @@ It only proposes. Nothing starts until you press Run.
 
 ## Claude and GPT, side by side
 
-Pick who does the work, right next to the text box. Claude runs with Claude Code, GPT with the ChatGPT app or the Codex command, each with your own plan. Both show their limits on Home, and both ask you in the same place.
+Pick who does the work, right next to the text box. Claude runs with Claude Code, GPT with the ChatGPT app or the Codex command, each with your own plan. Both show their limits on Home (the 5 hours, the week, and when they reset), and both ask you in the same place. One runs out? Send the task to the other in one click.
 
 <p align="center"><img src="docs/gpt.png" alt="A GPT request in the notch with Deny and Allow" width="620"></p>
 
@@ -93,7 +93,7 @@ Astro is built on your Mac, from this code.
 git clone https://github.com/Andreas97401/astro-notch.git && cd astro-notch && zsh install.sh
 ```
 
-On the first launch Astro checks your Mac, shows what is missing with a button to fix it, then asks for each access one by one. You can run the check-up again in Settings.
+On the first launch Astro checks your Mac, shows what is missing with a button to fix it, lets you add GPT if you use it, reads how much of your limits is left, then asks for each access one by one. You can run the check-up again in Settings.
 
 | You have | Requests and chats | Tasks |
 |---|---|---|

@@ -1,5 +1,5 @@
 {
-  "version": "0.5.0",
+  "version": "0.5.1",
   "depot": "Andreas97401/astro-notch",
-  "notes": ["Ask Claude or GPT right from Home", "GPT chats, requests, tasks and limits", "A chat waiting for an agent is no longer announced as done", "Requests no longer expire while Claude waits"]
+  "notes": ["GPT in the first-run setup: sign-in, requests and limits", "The tour shows asking from the notch and your limits", "Clear message when credit runs out, with the other model one click away"]
 }

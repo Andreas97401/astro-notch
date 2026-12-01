@@ -17,6 +17,7 @@ async function demander(args) {
       const d = await rep.json();
       if (d.statut === "allow") return { behavior: "allow", updatedInput: input };
       if (d.statut === "deny") return { behavior: "deny", message: "The user denied this in the Astro island. Do not retry it: prepare the result instead and say what is left for him to do." };
+      if (d.statut !== "attente") return { behavior: "deny", message: "The request was closed in the Astro island. Prepare the result without this step." };
     }
     return { behavior: "deny", message: "No answer within 10 minutes. Prepare the result without this step." };
   } catch (e) {

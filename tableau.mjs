@@ -49,6 +49,11 @@ export function erreurClaire(r) {
   const x = String(r || "no reason given");
   if (/isn't installed on this Mac/.test(x) || x === "GPT is signed out.") return x;
   if (/please run \/login|invalid api key|not logged in|oauth token|authentication_error|401 unauthorized/i.test(x)) return "Claude Code is signed out.";
+  if (/^GPT has no credit left/.test(x)) return x.slice(0, 280);
+  if (/usage limit reached|hit your (usage )?limit|5-hour limit|weekly limit|credit balance is too low|out of (extra )?usage/i.test(x)) {
+    const q = x.match(/resets?\s+(?:at\s+)?([^\n.|]{2,40})/i)?.[1], d = x.match(/\|(\d{10})\b/)?.[1];
+    return `Claude has no credit left${d ? `. It comes back at ${new Date(+d * 1e3).toLocaleTimeString("en-AU", { hour: "2-digit", minute: "2-digit", hour12: false })}` : q ? `. It comes back ${q.trim()}` : ""}`;
+  }
   return `Failed: ${x.slice(0, 280)}`;
 }
 export function suivreTaches(etat) {

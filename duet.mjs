@@ -116,6 +116,10 @@ export async function diagnostic({ claude = trouverClaude(), app = appClaude(), 
   }
   return { app, commande: claude?.source === "commande" || claude?.source === "reglage", claude: claude?.source || null, connecte, formule, rappels, hooks: { ok: !!hooks.ok, erreur: hooks.erreur || null }, dossier: { ok: dossier, chemin: RACINE.replace(os.homedir(), "~") } };
 }
+export const demandesOrphelines = (e) => {
+  const vives = new Set((e.taches || []).filter((t) => /running|queued/.test(t.statut)).map((t) => t.carte).filter(Boolean));
+  return (e.demandes || []).filter((d) => d.statut === "attente" && d.origine !== "chat" && d.carte && !vives.has(d.carte)).map((d) => d.id);
+};
 export function lireConfiance(f, maintenant = Date.now()) {
   try {
     if (maintenant - fs.statSync(f).mtimeMs > 18e4) return [];
@@ -715,7 +719,15 @@ ${promptCarte(c).slice(0, 1500)}…`;
   if (!DEMO) setInterval(() => {
     const t = Date.now(), saut = t - dernierTic > 4e3;
     dernierTic = t;
-    const att = (lireEtat().demandes || []).filter((d) => d.statut === "attente" && d.origine === "chat");
+    const e0 = lireEtat(), orphelines = demandesOrphelines(e0);
+    if (orphelines.length) patcher((e) => {
+      for (const d of e.demandes || []) if (orphelines.includes(d.id) && d.statut === "attente") {
+        d.statut = "ailleurs";
+        d.cause = "tâche arrêtée";
+        d.repondu = (/* @__PURE__ */ new Date()).toISOString();
+      }
+    });
+    const att = (e0.demandes || []).filter((d) => d.statut === "attente" && d.origine === "chat");
     for (const d of att) if (saut || !vieDemandes.has(d.id)) vieDemandes.set(d.id, t);
     const vit = (pid) => {
       try {
