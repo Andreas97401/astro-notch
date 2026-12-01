@@ -1,7 +1,9 @@
 const ETATS = ["pending", "in_progress", "completed"];
 const etape = (titre, statut) => ({ t: String(titre || "").replace(/\s+/g, " ").trim().slice(0, 90), s: ETATS.includes(statut) ? statut : "pending" });
+const nomOutil = (o) => String(o || "").replace(/^mcp__[^_]+(?:_[^_]+)*?__/, "");
+export const estListe = (o) => ["update_plan", "TodoWrite", "wrap_up", "TaskCreate", "TaskUpdate"].includes(nomOutil(o));
 export function suivrePlan(plan, outil, entree = {}, reponse = null) {
-  const nom = String(outil || "").replace(/^mcp__[^_]+(?:_[^_]+)*?__/, ""), p = (plan || []).map((x) => ({ ...x })), e = entree && typeof entree === "object" ? entree : {};
+  const nom = nomOutil(outil), p = (plan || []).map((x) => ({ ...x })), e = entree && typeof entree === "object" ? entree : {};
   const items = nom === "update_plan" ? Array.isArray(e.items) ? e.items : Array.isArray(e.plan) ? e.plan : null : nom === "TodoWrite" ? Array.isArray(e.todos) ? e.todos : null : null;
   if (items) return items.slice(0, 30).map((x) => etape(x?.content || x?.step || x?.subject, x?.status));
   if (nom === "update_plan") {

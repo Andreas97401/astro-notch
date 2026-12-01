@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { empreinte, champsDe, recapFin, poserDemande, suivreAncetres } from "./hook-accord.mjs";
-import { suivrePlan } from "./chats.mjs";
+import { estListe } from "./chats.mjs";
 import { titreGpt } from "./gpt.mjs";
 const DUET = process.env.DUET_URL || `http://127.0.0.1:${process.env.DUET_PORT || String(4418 + Math.max(0, (process.getuid?.() ?? 501) - 501))}`;
 let BASE = DUET;
@@ -101,7 +101,7 @@ async function principal() {
     }
     if (evenement === "Interrupt") corps.recap = "You stopped it.";
     if (evenement === "UserPromptSubmit") corps.debut = true;
-    if (evenement === "PostToolUse" && suivrePlan([], p.tool_name, {}, null) !== null) corps.liste = { outil: p.tool_name, entree: p.tool_input };
+    if (evenement === "PostToolUse" && estListe(p.tool_name)) corps.liste = { outil: p.tool_name, entree: p.tool_input };
     try {
       await appel("/api/chats", corps, 400);
     } catch {

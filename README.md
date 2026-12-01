@@ -41,7 +41,7 @@ It only proposes. Nothing starts until you press Run.
 
 ## Claude and GPT, side by side
 
-Pick who does the work, right next to the text box. Claude runs with Claude Code, GPT with the ChatGPT app or the Codex command, each with your own plan. Both show their limits on Home (the 5 hours, the week, and when they reset), and both ask you in the same place. One runs out? Send the task to the other in one click.
+Pick who does the work, right next to the text box. Reminders and proposed tasks stay with Claude unless you press **Run with GPT**. Claude runs with Claude Code, GPT with the ChatGPT app or the Codex command, each with your own plan. Both show their limits on Home (the 5 hours, the week, and when they reset), and both ask you in the same place. One runs out? Send the task to the other in one click.
 
 <p align="center"><img src="docs/gpt.png" alt="A GPT request in the notch with Deny and Allow" width="620"></p>
 

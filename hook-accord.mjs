@@ -4,7 +4,7 @@ import os from "node:os";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { execFile, execFileSync } from "node:child_process";
-import { suivrePlan, travailEnVol } from "./chats.mjs";
+import { estListe, travailEnVol } from "./chats.mjs";
 const DUET = process.env.DUET_URL || `http://127.0.0.1:${process.env.DUET_PORT || String(4418 + Math.max(0, (process.getuid?.() ?? 501) - 501))}`;
 let BASE = DUET;
 const evenement = process.argv[2] || "";
@@ -238,7 +238,7 @@ async function principal() {
     }
     if (evenement === "UserPromptSubmit") corps.debut = true;
     if (evenement === "Stop") corps.vol = travailEnVol(p);
-    if (evenement === "PostToolUse" && !p.agent_id && suivrePlan([], p.tool_name, {}, null) !== null) corps.liste = { outil: p.tool_name, entree: p.tool_input, reponse: p.tool_response };
+    if (evenement === "PostToolUse" && !p.agent_id && estListe(p.tool_name)) corps.liste = { outil: p.tool_name, entree: p.tool_input, reponse: p.tool_response };
     try {
       await appel("/api/chats", corps, 400);
     } catch {

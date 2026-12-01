@@ -44,7 +44,7 @@ const listeOnglets = (app) => `if application "${app}" is running then
   tell application "${app}"
     repeat with w in windows
       repeat with t in tabs of w
-        set s to s & (URL of t) & US & (${app === "Safari" ? "name" : "title"} of t) & linefeed
+        set s to s & (URL of t) & US & (${app === "Safari" ? "name" : "title"} of t) & US & ${app === "Safari" ? "(t is current tab of w)" : "((id of t) is (id of active tab of w))"} & linefeed
       end repeat
     end repeat
   end tell
@@ -52,11 +52,52 @@ const listeOnglets = (app) => `if application "${app}" is running then
 end if
 return ""`;
 export function lireOnglets(sortie, bundle) {
-  return String(sortie || "").split("\n").map((l) => l.split("")).filter(([u, t]) => u && t && siteDe(u)).map(([url, titre]) => ({ bundle, url, titre: nettoyerTitre(titre) || titre, site: siteDe(url), navigateur: NOMS[bundle] }));
+  return String(sortie || "").split("\n").map((l) => l.split("")).filter(([u, t]) => u && t && siteDe(u)).map(([url, titre, actif]) => ({ bundle, url, titre: nettoyerTitre(titre) || titre, site: siteDe(url), navigateur: NOMS[bundle], actif: actif === "true" }));
 }
 export async function onglets() {
   const r = await Promise.all(Object.entries(APPS_ONGLETS).map(async ([b, app]) => ({ b, ...fs.existsSync(`/Applications/${app}.app`) ? await osa(listeOnglets(app), 6e4) : { sortie: "" } })));
+  if (r.some((x) => x.sortie && !x.erreur)) accordOnglets(true);
   return { onglets: r.flatMap((x) => lireOnglets(x.sortie, x.b)).slice(0, 12), refus: r.some((x) => /-1743|not allowed|pas autoris/i.test(x.erreur || "")) };
+}
+const CHROMIUM = { "Google Chrome": "com.google.Chrome", "Brave Browser": "com.brave.Browser", "Microsoft Edge": "com.microsoft.edgemac" };
+export const navigateursAudibles = (pmset) => [...new Set([...String(pmset || "").matchAll(/pid \d+\(([^)]+)\):[^\n]*named: "Playing audio"/g)].map((m) => CHROMIUM[m[1]]).filter(Boolean))];
+export function ongletQuiJoue(liste, audibles, annonces = []) {
+  const l = liste.filter((o) => audibles.includes(o.bundle) && !annonces.some((p) => !p.lecture && p.bundle === o.bundle && memeMedia(o.titre, p.titre)));
+  return l.find((o) => o.actif) || l[0] || null;
+}
+const FICHIER_ACCORD = path.join(process.env.DUET_DIR || path.join(os.homedir(), ".local/state/astro"), "onglets-accordes");
+const accordOnglets = (v) => {
+  try {
+    if (v === void 0) return fs.existsSync(FICHIER_ACCORD);
+    if (v) {
+      if (!fs.existsSync(FICHIER_ACCORD)) fs.writeFileSync(FICHIER_ACCORD, "");
+    } else fs.rmSync(FICHIER_ACCORD, { force: true });
+  } catch {
+  }
+  return !!v;
+};
+const lirePmset = () => new Promise((ok) => execFile("/usr/bin/pmset", ["-g", "assertions"], { timeout: 2e3 }, (e, o) => ok(e ? "" : String(o))));
+let cacheOnglets = { t: 0, l: [], k: "" }, dernierOnglet = null;
+async function parOnglet(pistes) {
+  if (!accordOnglets()) return null;
+  const audibles = navigateursAudibles(await lirePmset()), muet = !audibles.length;
+  if (muet && !(dernierOnglet && Date.now() - dernierOnglet.vu < 2 * 36e5)) return null;
+  const cibles = muet ? [dernierOnglet.o.bundle] : audibles, k = cibles.join();
+  if (k !== cacheOnglets.k || Date.now() - cacheOnglets.t > (muet ? 3e4 : 8e3)) {
+    const r = await Promise.all(cibles.map(async (b) => ({ b, ...await osa(listeOnglets(APPS_ONGLETS[b]), 4e3) })));
+    if (r.some((x) => /-1743|not allowed|pas autoris/i.test(x.erreur || ""))) {
+      accordOnglets(false);
+      return null;
+    }
+    cacheOnglets = { t: Date.now(), k, l: r.flatMap((x) => lireOnglets(x.sortie, x.b)) };
+  }
+  const o = muet ? cacheOnglets.l.find((x) => x.url === dernierOnglet.o.url) : ongletQuiJoue(cacheOnglets.l, audibles, pistes);
+  if (!o) {
+    dernierOnglet = null;
+    return null;
+  }
+  if (!muet) dernierOnglet = { o, vu: Date.now() };
+  return { app: "systeme", pid: 0, bundle: o.bundle, nom: o.site, navigateur: true, lecture: !muet, titre: o.titre, artiste: o.titre === o.site ? `In ${o.navigateur}` : o.site, album: "", pochette: null, position: null, duree: null, debut: 0, dernier: Date.now() / 1e3, horsMain: true, onglet: o.url, peutSuivant: false, peutPrecedent: false, peutAller: false };
 }
 async function montrerOnglet(bundle, url) {
   const app = APPS_ONGLETS[bundle];
@@ -120,6 +161,10 @@ async function lireSysteme() {
   const c = choisirSource(pistes.filter((p) => !estFil(p) || p.titre === choixTitre), choix, choisieA);
   if (choix && c && c.pid !== choix) choix = null;
   const sources = pistes.map(({ pochette, ...p }) => ({ ...p, actuelle: p === c || p.pid === c?.pid && p.titre === c?.titre })).sort((a, b) => b.dernier - a.dernier);
+  if (!c?.lecture) {
+    const o = await parOnglet(pistes).catch(() => null);
+    if (o && (o.lecture || !c)) return { ...o, sources };
+  }
   if (c) {
     if (!estFil(c)) vraie = { ...c, vue: Date.now() };
     return { ...c, sources };
@@ -166,6 +211,10 @@ export async function piloter({ app, action, pid, valeur, url, bundle, joue } = 
   if (app === "systeme") {
     if (!systemeDispo()) throw new Error("not available");
     if (action === "ouvrir") {
+      if (dernierOnglet && dernierOnglet.o.bundle === bundle && dernierOnglet.o.titre === url) {
+        await montrerOnglet(bundle, dernierOnglet.o.url);
+        return lire();
+      }
       if (APPS_ONGLETS[bundle]) {
         const { onglets: os2 } = await onglets();
         const o = os2.find((x) => x.bundle === bundle && memeMedia(x.titre, url));

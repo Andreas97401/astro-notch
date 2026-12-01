@@ -549,15 +549,15 @@ function serveur(port) {
     return v.length ? { reste: Math.min(...v), reset: (r(u?.cinq) ?? 2) <= (r(u?.semaine) ?? 2) ? u.cinq?.reset : u.semaine?.reset } : null;
   };
   const gptPret = () => !!trouverCodex() && gpt.etat?.connecte !== false, claudeHors = () => !trouverClaude() || sonde.etat === "deconnecte";
-  const choisirIA = (c, e) => {
-    c.ia ||= c.session || c.reprendre || c.tacheId ? "claude" : (reglages(e).ia === "gpt" || claudeHors()) && gptPret() ? "gpt" : "claude";
+  const choisirIA = (c) => {
+    c.ia ||= c.session || c.reprendre || c.tacheId ? "claude" : claudeHors() && gptPret() ? "gpt" : "claude";
     if (c.ia === "gpt" && !c.session && !c.reprendre && !trouverCodex() && trouverClaude()) c.ia = "claude";
   };
   const lancerDansApp = (id, ou) => {
     const e = lireEtat();
     const c = (e.cartes || []).find((x) => x.id === id);
     if (!c) return;
-    choisirIA(c, e);
+    choisirIA(c);
     c.colonne = "doing";
     c.mode = ou === "chat" && c.ia !== "gpt" ? "chat" : "app";
     c.session = null;
@@ -598,7 +598,7 @@ ${promptCarte(c).slice(0, 1500)}…`;
     c.mode = "fond";
     c.ouvrir = null;
     c.erreur = null;
-    choisirIA(c, e);
+    choisirIA(c);
     c.creditAvant = c.ia !== "gpt" && e.usage?.cinq ? { util: e.usage.cinq.util, reset: e.usage.cinq.reset } : null;
     const isole = c.isole || reglages(e).isoler;
     if (isole && !c.copie) {
