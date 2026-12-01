@@ -480,7 +480,9 @@ final class Appli: NSObject, NSApplicationDelegate {
                 finGlisser?.invalidate()
                 finGlisser = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] t in
                     guard let self, NSEvent.pressedMouseButtons & 1 == 0 else { return }
-                    t.invalidate(); self.lienEnVol = false; self.majDepot(false, fin: true)
+
+                    t.invalidate(); let vu = self.dragVu
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { guard self.dragVu == vu, NSEvent.pressedMouseButtons & 1 == 0 else { return }; self.lienEnVol = false; self.majDepot(false, fin: true) }
                 }
             }
         }

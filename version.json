@@ -1,5 +1,5 @@
 {
-  "version": "0.5.5",
+  "version": "0.5.6",
   "depot": "Andreas97401/astro-notch",
-  "notes": ["Propose my day follows the Claude or GPT switch, and no longer comes back empty", "Requests keep their full width when several arrive at once", "The Shelf only keeps what you drop in the notch"]
+  "notes": ["History: find, reread and reopen every task you marked as done", "Dropping in the notch never misses"]
 }

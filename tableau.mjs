@@ -14,6 +14,7 @@ export function ajouterCarte(etat, { titre, detail = "", proposition = "", promp
   if (cle && cartes.some((c2) => c2.cle === cle)) return null;
   const c = { id: nouvelId(), titre, detail: String(detail).slice(0, MAX.detail), proposition: String(proposition).slice(0, 3e3), prompt: String(prompt).slice(0, MAX.prompt), origine, colonne, cle, minutes: minutes || null, livrable: String(livrable || "").slice(0, 300), apres: apres || null, rappel: rappel || null, ...["claude", "gpt"].includes(ia) ? { ia } : {}, cree: (/* @__PURE__ */ new Date()).toISOString() };
   const tout = [c, ...cartes], jetees = new Set(tout.filter((x) => x.colonne === "archive").slice(40).map((x) => x.id));
+  if (jetees.size) etat.versHisto = [...etat.versHisto || [], ...tout.filter((x) => jetees.has(x.id))];
   etat.cartes = tout.filter((x) => !jetees.has(x.id));
   return c;
 }

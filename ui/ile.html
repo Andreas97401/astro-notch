@@ -11786,6 +11786,152 @@ body.accord .demande .diff span {
 .source-d .ailleurs-d {
   white-space: nowrap;
 }
+.h-ouvrir {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: none;
+  color: rgba(235, 235, 245, .62);
+  font: 500 11.5px Poppins, system-ui;
+  padding: 3px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color .2s, background .2s;
+}
+.h-ouvrir:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, .09);
+}
+.h-ouvrir svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+body:has(#v-histo.on):not(.banniere) :is(.compo, .raccourcis, .principal) {
+  display: none !important;
+}
+.h-tete {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.h-tete b {
+  flex: 1;
+  font: 600 15px Poppins, system-ui;
+}
+#hRecherche {
+  width: 230px;
+  height: 36px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 15px;
+  color: #fff;
+  background: rgba(255, 255, 255, .07);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
+  outline: 0;
+  font: 13px Poppins, system-ui;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#hRecherche:focus {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+#hRecherche::placeholder {
+  color: rgba(235, 235, 245, .5);
+}
+.h-liste {
+  max-height: 430px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding-bottom: 6px;
+}
+.h-jour {
+  margin: 10px 4px 5px;
+  font: 600 12px Poppins, system-ui;
+  color: rgba(235, 235, 245, .6);
+}
+.h-jour:first-child {
+  margin-top: 0;
+}
+.h-vide {
+  padding: 34px 0;
+  text-align: center;
+  color: rgba(235, 235, 245, .6);
+  font-size: 13px;
+}
+.h-l {
+  border-radius: 15px;
+  margin-bottom: 5px;
+  background: rgba(255, 255, 255, .045);
+  transition: background .25s;
+}
+.h-l:hover,
+.h-l.dep {
+  background: rgba(255, 255, 255, .075);
+}
+.h-haut {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: none;
+  color: #fff;
+  text-align: left;
+  padding: 9px 14px;
+  cursor: pointer;
+  font: 500 13px Poppins, system-ui;
+}
+.h-haut:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 15px;
+}
+.h-t {
+  flex: 1;
+  min-width: 0;
+}
+.h-t b {
+  display: block;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.h-l.dep .h-t b {
+  white-space: normal;
+}
+.h-t small {
+  display: block;
+  margin-top: 1px;
+  font-size: 11.5px;
+  color: rgba(235, 235, 245, .6);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.h-haut time {
+  flex: none;
+  font-size: 11.5px;
+  color: rgba(235, 235, 245, .5);
+  font-variant-numeric: tabular-nums;
+}
+.h-corps {
+  padding: 0 14px 12px;
+}
+.h-corps .rendu {
+  max-height: 190px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
 .ligne-t .inf-t {
   flex: none;
   width: 26px;
@@ -12623,7 +12769,7 @@ body.ouvert .compo {
     <div id="demandes"></div>
     <div id="propositions"></div>
     <div class="vue on" id="v-board"><div class="board" id="board"></div><div id="detail"></div></div>
-    <div class="vue" id="v-reglages"></div><div id="calTete" hidden></div><div class="vue" id="v-chats"></div><div class="vue" id="v-shelf"></div><div class="vue" id="v-today"></div>
+    <div class="vue" id="v-reglages"></div><div id="calTete" hidden></div><div class="vue" id="v-chats"></div><div class="vue" id="v-shelf"></div><div class="vue" id="v-histo"></div><div class="vue" id="v-today"></div>
     <div class="vue" id="v-activity"><div class="fil" id="fil"></div></div>
     <form class="compo" id="form" aria-label="Ask for work"><button class="propose" type="button" data-n="0" id="propose" title="Reads your reminders and your day, then offers tasks it can do for you"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 5.6L19.5 9l-5.7 1.5L12 16l-1.8-5.5L4.5 9l5.7-1.4z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Propose my day</span></button>
       <div class="saisie"><span class="ia-choix" id="iaChoix" role="radiogroup" aria-label="Who does it" hidden><i aria-hidden="true"></i><button type="button" role="radio" data-ia="claude">Claude</button><button type="button" role="radio" data-ia="gpt">GPT</button></span><textarea id="champ" rows="1" placeholder="Ask Claude to do something…" aria-label="Ask for something" autocomplete="off" spellcheck="false"></textarea><button class="btn gris" type="button" id="ajout" title="Keep it in To do (⌘⏎)">Later</button><button class="btn orange envoi" type="submit" id="maintenant" title="Send (⏎)" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5.5M6 11l6-6 6 6"/></svg></button></div></form>
@@ -13198,7 +13344,7 @@ function glisserCartes(avant) {
 function carteHtml(c) {
   const t = tacheDe(c), enCours = c.colonne === "doing";
   return `<div class="carte ${enCours ? "encours" : ""} ${c.colonne === "done" ? "fini" : ""}" draggable="${c.colonne === "done" ? "false" : "true"}" data-id="${c.id}">
-    <b>${esc(c.titre)}</b>${c.detail && c.colonne !== "done" ? `<p>${esc(c.detail)}</p>` : ""}${c.livrable && c.colonne === "todo" ? `<p class="livrable">${esc(c.livrable)}</p>` : ""}${c.colonne === "done" && c.resultat ? `<p>${esc(c.resultat.split("\n")[0])}</p>` : ""}
+    <b>${esc(c.titre)}</b>${c.detail && c.colonne !== "done" ? `<p>${esc(c.detail)}</p>` : ""}${c.livrable && c.colonne === "todo" ? `<p class="livrable">${esc(c.livrable)}</p>` : ""}${c.colonne === "done" && c.resultat ? `<p>${esc(apercu(c.resultat))}</p>` : ""}
     ${enCours ? `<div class="etape">${esc(t?.etapes?.at(-1)?.texte || (t?.statut === "queued" ? "Waiting its turn" : "Starting…"))}</div>` : ""}
     ${c.erreur ? `<div class="err">${esc(c.erreur)}</div>` : ""}
     <div class="meta"><span class="puce ${c.origine === "duet" ? "duet" : ""}">${c.origine === "duet" ? "Astro" : "You"}</span>${c.minutes ? `<span class="puce">${c.minutes} min</span>` : ""}${c.minutes ? "" : `<span class="puce">${depuis(c.fini || c.maj || c.cree)}</span>`}
@@ -13221,7 +13367,7 @@ const boutonInf = (c, grand) => {
 function ligneHtml(c) {
   const t = tacheDe(c), dep = ouverte === c.id;
   const actions = c.colonne === "todo" ? `<button class="act-run" data-col="doing" title="Run">${ico.run}<span>Run</span></button>` : c.colonne === "doing" ? `${["app", "chat"].includes(c.mode) ? "" : boutonInf(c)}<button class="mini" data-col="todo" title="Stop">${ico.stop}</button>` : c.copie ? `<button class="act-run" data-ouvrir="board" data-carte="${c.id}" title="See the diff, then Apply or Discard"><span>Review changes</span></button>` : `<button class="mini ok" data-archiver="${c.id}" title="Mark as done">${ico.ok}</button>`;
-  const sous = c.colonne === "doing" ? `<span class="etape">${esc(c.mode === "chat" ? `Open in a ${nomIA(c)} chat` : c.mode === "app" ? c.session ? `Working in the ${nomIA(c)} app` : `Press Enter in the new ${nomIA(c)} chat` : t?.etapes?.at(-1)?.texte || c.etape || (t?.statut === "queued" ? "Waiting its turn" : "Starting"))}</span>` : c.colonne === "done" ? `<span class="res">${(c.fichiers || []).length ? `<i class="pp-mini">${c.fichiers.length} file${c.fichiers.length > 1 ? "s" : ""}</i> ` : ""}${esc((c.resultat || "").split("\n")[0])}</span>` : c.erreur ? `<span class="err">${esc(c.erreur)}</span>` : "";
+  const sous = c.colonne === "doing" ? `<span class="etape">${esc(c.mode === "chat" ? `Open in a ${nomIA(c)} chat` : c.mode === "app" ? c.session ? `Working in the ${nomIA(c)} app` : `Press Enter in the new ${nomIA(c)} chat` : t?.etapes?.at(-1)?.texte || c.etape || (t?.statut === "queued" ? "Waiting its turn" : "Starting"))}</span>` : c.colonne === "done" ? `<span class="res">${(c.fichiers || []).length ? `<i class="pp-mini">${c.fichiers.length} file${c.fichiers.length > 1 ? "s" : ""}</i> ` : ""}${esc(apercu(c.resultat))}</span>` : c.erreur ? `<span class="err">${esc(c.erreur)}</span>` : "";
   const neuve = !cartesVues.has(c.id + c.colonne);
   cartesVues.add(c.id + c.colonne);
   return `<div class="ligne-t ${neuve ? "neuve" : "deja"} ${c.colonne === "doing" && confiante(c) ? "confiant" : ""} ${c.colonne} ${dep ? "dep" : ""}" data-id="${c.id}">
@@ -13235,6 +13381,7 @@ function ligneHtml(c) {
         <span class="sep"></span>${c.colonne === "todo" && c.origine === "duet" ? `<button class="btn gris" data-rejeter="${c.id}">Not useful</button>` : `<button class="btn gris" data-suppr="${c.id}">Remove</button>`}</div></div>` : ""}
   </div>`;
 }
+const nbArchive = () => cartes().some((c) => c.colonne === "archive");
 function rendreBoard(todo, doing, done) {
   const total = todo.reduce((a, c2) => a + (c2.minutes || 0), 0);
   const attente = etat.suggestion?.statut === "running" ? `<div class="attente"><span></span><span></span><small>Reading your day</small></div>` : "";
@@ -13242,7 +13389,7 @@ function rendreBoard(todo, doing, done) {
     <div class="pile">${id === "todo" ? attente : ""}${liste.slice(0, toutVoir ? 99 : 6).map(ligneHtml).join("") || (id === "todo" && attente ? "" : `<div class="vide">${vide}</div>`)}${liste.length > 6 && !toutVoir ? `<button class="voir" data-voir>+${liste.length - 6} more</button>` : ""}</div></div>`;
   const attenteVous = demandes();
   const colAttente = false ? `<div class="colonne" data-col="wait"><div class="tete-col">${icoCol("wait")}<b>Waiting on you</b><em>${attenteVous.length}</em></div><div class="pile">${attenteVous.map((d) => `<div class="ligne-t wait demande-c"><div class="haut"><div class="txt"><b>${esc(d.titre || "Astro wants to " + d.outil)}</b><span class="code">${esc(d.resume)}</span></div></div><div class="choix"><button class="btn vert" data-accord="${d.id}">Allow</button><button class="btn rouge" data-refus="${d.id}">Deny</button></div></div>`).join("")}</div></div>` : "";
-  const h = `<div class="colonnes">${col("todo", "To do", todo, "Nothing to do. Ask for something below, or press Propose my day.", total ? `<span class="charge">${total} min</span>` : "")}${col("doing", "Running", doing, "Press Run, or drag a task here.")}${colAttente}${col("done", "Review", done, "Prepared work waits here for your OK.")}</div>`;
+  const h = `<div class="colonnes">${col("todo", "To do", todo, "Nothing to do. Ask for something below, or press Propose my day.", total ? `<span class="charge">${total} min</span>` : "")}${col("doing", "Running", doing, "Press Run, or drag a task here.")}${colAttente}${col("done", "Review", done, "Prepared work waits here for your OK.", nbArchive() ? `<button class="h-ouvrir" data-histo-ouvrir title="Tasks you marked as done"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 8v4.4l3 1.8"/></svg>History</button>` : "")}</div>`;
   const cle = h.replace(/<span class="etape">[^<]*<\/span>/g, "");
   if (glisseEnCours) {
   } else if (cle !== htmlBoard) {
@@ -14195,7 +14342,7 @@ $("ile").addEventListener("click", (e) => {
     parSurvol = false;
   }
 });
-const ORDRE_VUES = ["home", "board", "chats", "shelf", "reglages"];
+const ORDRE_VUES = ["home", "board", "histo", "chats", "shelf", "reglages"];
 function glisserVue(de, vers) {
   if (!ouvert || de === vers || modeAccord || reduireAnimations.matches) return;
   const el = vers === "home" ? document.querySelector("#banniere .ban-cartes") : $("v-" + vers);
@@ -15280,6 +15427,112 @@ function rendreChats() {
     fondre($("chL"), h);
   }
 }
+const apercu = (s) => String(s || "").split("\n").map((l) => l.replace(/\*\*|`|^[#>\s-]+/g, "").trim()).find(Boolean) || "";
+let histo = null, histoQ = "", histoDep = null;
+const jourH = (iso) => {
+  const d = new Date(iso), a = /* @__PURE__ */ new Date();
+  a.setHours(0, 0, 0, 0);
+  const n = Math.floor((a - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+  return n <= 0 ? "Today" : n === 1 ? "Yesterday" : d.toLocaleDateString("en-GB", { weekday: n < 7 ? "long" : void 0, day: "numeric", month: "short" });
+};
+function rendreHisto() {
+  const v = $("v-histo");
+  if (!v || vue !== "histo") return;
+  if (!v.firstChild) v.innerHTML = `<div class="h-tete"><button class="btn gris" data-histo-retour>Back to tasks</button><b>History</b><input id="hRecherche" placeholder="Search your finished tasks" aria-label="Search your finished tasks" autocomplete="off" spellcheck="false"></div><div class="h-liste"></div>`;
+  const l = v.querySelector(".h-liste"), q2 = histoQ.toLowerCase().trim(), ts = (histo || []).filter((t) => !q2 || `${t.titre} ${t.resultat} ${t.liste || ""}`.toLowerCase().includes(q2)).slice(0, 120);
+  let jour = "";
+  fondre(l, !histo ? '<p class="h-vide">Reading your history</p>' : !ts.length ? `<p class="h-vide">${q2 ? "Nothing matches" : "Tasks you mark as done land here"}</p>` : ts.map((t) => {
+    const j = jourH(t.quand), tete = j !== jour ? `<p class="h-jour" data-k="j-${esc(j)}">${esc(j)}</p>` : "";
+    jour = j;
+    const dep = histoDep === t.id;
+    return `${tete}<div class="h-l ${dep ? "dep" : ""}" data-id="h-${t.id}" data-histo="${t.id}"><button class="h-haut" data-histo-dep="${t.id}" aria-expanded="${dep}"><span class="h-t"><b>${esc(t.titre)}</b>${dep ? "" : `<small>${esc(apercu(t.resultat) || (t.origine === "rappel" ? "Reminder ticked" : "Marked as done"))}</small>`}</span>${t.ia === "gpt" ? '<span class="tag-gpt">GPT</span>' : ""}<time>${heure(t.quand)}</time></button>${dep ? `<div class="h-corps">${t.resultat ? `<div class="rendu">${md(t.resultat)}</div>` : ""}<div class="barre-t">${t.session ? `<button class="btn vert" data-histo-act="ouvrir" data-id-h="${t.id}">Open chat</button>` : ""}<button class="btn gris" data-histo-act="reprendre" data-id-h="${t.id}">${t.resultat ? "Back to Review" : "Back to To do"}</button>${t.resultat ? `<button class="btn gris" data-histo-copier="${t.id}">Copy</button>` : ""}<span class="sep"></span><button class="btn gris" data-histo-act="supprimer" data-id-h="${t.id}">Remove</button></div></div>` : ""}</div>`;
+  }).join(""));
+  requestAnimationFrame(() => {
+    taille();
+    if (histoDep) l.querySelector(".h-l.dep")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  });
+}
+async function lireHistorique() {
+  try {
+    histo = (await (await fetch("/api/historique", { cache: "no-store" })).json()).taches || [];
+  } catch {
+    histo = histo || [];
+  }
+  rendreHisto();
+}
+document.addEventListener("input", (e) => {
+  if (e.target.id === "hRecherche") {
+    histoQ = e.target.value;
+    rendreHisto();
+  }
+});
+document.addEventListener("click", async (e) => {
+  if (e.target.closest("[data-histo-ouvrir]")) {
+    e.stopPropagation();
+    son("onglet");
+    parSurvol = false;
+    ouverte = null;
+    histoDep = null;
+    choisirVue("histo");
+    taille();
+    lireHistorique();
+    return;
+  }
+  if (e.target.closest("[data-histo-retour]")) {
+    e.stopPropagation();
+    son("onglet");
+    choisirVue("board");
+    taille();
+    return;
+  }
+  const dp = e.target.closest("[data-histo-dep]");
+  if (dp) {
+    e.stopPropagation();
+    son("clic");
+    histoDep = histoDep === dp.dataset.histoDep ? null : dp.dataset.histoDep;
+    rendreHisto();
+    return;
+  }
+  const cp = e.target.closest("[data-histo-copier]");
+  if (cp) {
+    e.stopPropagation();
+    const t = histo.find((x) => x.id === cp.dataset.histoCopier);
+    natif({ type: "copier", texte: t?.resultat || "" });
+    son("copie");
+    cp.textContent = "Copied";
+    return;
+  }
+  const ac = e.target.closest("[data-histo-act]");
+  if (!ac) return;
+  e.stopPropagation();
+  const a = ac.dataset.histoAct, idH = ac.dataset.idH;
+  ac.disabled = true;
+  const r = await fetch(`/api/historique/${idH}/${a}`, { method: "POST", body: "{}" }).catch(() => null), j = await r?.json().catch(() => ({}));
+  ac.disabled = false;
+  if (!r?.ok) {
+    toast(j?.erreur || "That did not work");
+    son("erreur");
+    return;
+  }
+  if (a === "ouvrir") {
+    son("clic");
+    window.basculer(false);
+    return;
+  }
+  son(a === "reprendre" ? "valide" : "retire");
+  histo = histo.filter((x) => x.id !== idH);
+  histoDep = null;
+  if (a === "reprendre") {
+    await lire(true);
+    ouverte = idH;
+    htmlFiche = null;
+    choisirVue("board");
+    taille();
+  } else {
+    rendreHisto();
+    lire(true);
+  }
+}, true);
 const ETAPE = (o) => !o ? ["Thinking", "pensee"] : /^Bash$/.test(o) ? ["Running a command", "cmd"] : /^(Edit|Write|MultiEdit|NotebookEdit)$/.test(o) ? ["Editing files", "edit"] : /^(Read|Grep|Glob|LS)$/.test(o) ? ["Reading code", "lire"] : /^Web/.test(o) ? ["Searching the web", "web"] : /^(Agent|Task)$/.test(o) ? ["Delegating to an agent", "agent"] : /browser|chrome|computer/i.test(o) ? ["Using the browser", "web"] : /^mcp__/.test(o) ? [o.replace(/^mcp__[^_]+__/, "").replace(/_/g, " "), "outil"] : [o, "outil"];
 const ICO_E = { pensee: '<circle cx="12" cy="12" r="3"/><path d="M12 4v2M12 18v2M4 12h2M18 12h2"/>', cmd: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="m8 10 2.5 2L8 14M13 14h3"/>', edit: '<path d="M5 19h4L19 9l-4-4L5 15z"/>', lire: '<circle cx="11" cy="11" r="5.5"/><path d="m15.5 15.5 4 4"/>', web: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16"/>', agent: '<circle cx="9" cy="9" r="3"/><circle cx="16" cy="15" r="3"/><path d="M11.5 11 14 13"/>', outil: '<path d="M14 6a4 4 0 0 0-5 5l-4 4 3 3 4-4a4 4 0 0 0 5-5l-2 2-2-1-1-2z"/>' };
 const icoE = (k) => `<svg viewBox="0 0 24 24">${ICO_E[k] || ICO_E.outil}</svg>`;

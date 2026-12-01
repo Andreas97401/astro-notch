@@ -183,7 +183,34 @@ export function fusionDemandes(disque, e) {
   }
   return l.sort((a, b) => String(b.cree).localeCompare(String(a.cree)));
 }
+const HISTO = path.join(DIR, "historique.json");
+const lireHisto = () => {
+  try {
+    const l = JSON.parse(fs.readFileSync(HISTO, "utf8"));
+    return Array.isArray(l) ? l : [];
+  } catch {
+    return [];
+  }
+};
+const ecrireHisto = (l) => {
+  const t = HISTO + ".tmp";
+  fs.writeFileSync(t, JSON.stringify(l.slice(0, 500)), { mode: 384 });
+  fs.renameSync(t, HISTO);
+};
+export const fusionHisto = (nouvelles, l) => {
+  const ids = new Set(nouvelles.map((c) => c.id));
+  return [...nouvelles.map((c) => ({ ...c, prompt: String(c.prompt || "").slice(0, 2e4), diff: void 0 })), ...l.filter((c) => !ids.has(c.id))].slice(0, 500);
+};
 const ecrireEtat = (e) => {
+  if (e.versHisto?.length) {
+    try {
+      fs.mkdirSync(DIR, { recursive: true });
+      ecrireHisto(fusionHisto(e.versHisto, lireHisto()));
+      delete e.versHisto;
+    } catch (err) {
+      console.error("historique :", err.message);
+    }
+  }
   fs.mkdirSync(DIR, { recursive: true });
   if (e.demandes) try {
     e.demandes = fusionDemandes(JSON.parse(fs.readFileSync(ETAT, "utf8")).demandes, e);
@@ -353,6 +380,14 @@ export async function passe() {
   })();
   return enCours;
 }
+const chatGarde = (session) => {
+  const b = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude"), "projects");
+  try {
+    return fs.readdirSync(b).some((d) => fs.existsSync(path.join(b, d, `${session}.jsonl`)));
+  } catch {
+    return false;
+  }
+};
 function ouvrirChat(session, titre = "") {
   try {
     const tr = path.join(os.homedir(), ".claude/projects", RACINE.replace(/[^a-zA-Z0-9]/g, "-"), `${session}.jsonl`);
@@ -1522,6 +1557,32 @@ echo "Sign in to Claude in the browser page that opens, then come back to Astro.
         } catch (err) {
           return json(500, { erreur: String(err.stderr || err.message).slice(0, 300) });
         }
+      }
+      if (req.method === "GET" && req.url === "/api/historique") {
+        const e = lireEtat(), l = [...(e.cartes || []).filter((c) => c.colonne === "archive"), ...lireHisto()], vus = /* @__PURE__ */ new Set();
+        return json(200, { taches: l.filter((c) => !vus.has(c.id) && vus.add(c.id)).map((c) => ({ id: c.id, titre: String(c.titre).slice(0, 300), ia: c.ia, origine: c.origine, liste: c.rappel?.liste || null, quand: c.maj || c.fini || c.cree, session: !!c.session, resultat: String(c.resultat || "").slice(0, 6e3), fichiers: (c.fichiers || []).length })).sort((x, y) => String(y.quand).localeCompare(String(x.quand))) });
+      }
+      const hi = req.url.match(/^\/api\/historique\/([a-f0-9]{12})\/(ouvrir|reprendre|supprimer)$/);
+      if (req.method === "POST" && hi) {
+        const e = lireEtat(), h = lireHisto(), c = (e.cartes || []).find((x) => x.id === hi[1] && x.colonne === "archive") || h.find((x) => x.id === hi[1]);
+        if (!c) return json(404, { erreur: "Not found" });
+        if (hi[2] === "ouvrir") {
+          if (!c.session) return json(409, { erreur: "This task never ran, so it has no chat" });
+          if (c.ia === "gpt") {
+            if (!hoteValide(`gpt_${c.session}`)) return json(404, {});
+            execFile("/usr/bin/open", [lienChat(`gpt_${c.session}`)], () => {
+            });
+          } else if (!DEMO) {
+            if (!chatGarde(c.session)) return json(409, { erreur: "Claude no longer keeps this chat. Back to Review still works" });
+            ouvrirChat(c.session, c.titre);
+          }
+          return json(200, { ok: true });
+        }
+        e.cartes = (e.cartes || []).filter((x) => x.id !== c.id);
+        if (h.some((x) => x.id === c.id)) ecrireHisto(h.filter((x) => x.id !== c.id));
+        if (hi[2] === "reprendre") e.cartes = [{ ...c, colonne: c.resultat ? "done" : "todo", maj: (/* @__PURE__ */ new Date()).toISOString(), vu: true }, ...e.cartes];
+        ecrireEtat(e);
+        return json(200, { ok: true, colonne: c.resultat ? "done" : "todo" });
       }
       const rj = req.url.match(/^\/api\/cartes\/([a-f0-9]{12})\/rejeter$/);
       if (req.method === "POST" && rj) {
