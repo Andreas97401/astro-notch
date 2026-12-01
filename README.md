@@ -51,7 +51,7 @@ A GPT task works in its folder, with no network access by default. Anything else
 
 ### Allow or Deny without switching windows
 
-When a chat wants to run a command or edit a file, the notch opens with the request. Click, or press <kbd>⌃⌥Y</kbd> / <kbd>⌃⌥N</kbd> from any app.
+When a chat wants to run a command or edit a file, the notch opens with what it wants in plain words, the exact command, and a warning when it deletes, publishes or sends something. Click, or press <kbd>⌃⌥Y</kbd> / <kbd>⌃⌥N</kbd> from any app.
 
 <p align="center"><img src="docs/permission.png" alt="A permission request with Deny and Allow" width="620"></p>
 
