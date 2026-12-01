@@ -3781,7 +3781,19 @@ body.repos:not(.geste) .astro * {
   gap: 8px;
   margin: 8px 0 4px;
 }
-.retour-l input {
+.retour-l textarea {
+  resize: none;
+  height: 36px;
+  max-height: 112px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  line-height: 18px;
+  box-sizing: border-box;
+}
+.retour-l {
+  align-items: flex-end;
+}
+.retour-l :is(input, textarea) {
   flex: 1;
   min-width: 0;
   border: 0;
@@ -3793,7 +3805,7 @@ body.repos:not(.geste) .astro * {
   outline: none;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
 }
-.retour-l input:focus {
+.retour-l :is(input, textarea):focus {
   box-shadow: inset 0 0 0 1.5px #64D2FF;
 }
 .preuve {
@@ -13247,10 +13259,11 @@ function rendreBoard(todo, doing, done) {
   })() : ""}
     ${c.colonne === "done" || c.colonne === "archive" ? preuve(c) : ""}
     ${c.colonne === "done" && c.diff ? vueDiff(c) : ""}
-    ${c.colonne === "done" ? `<div class="retour-l"><input data-retour-champ="${c.id}" value="${esc(retourCarte[c.id] || "")}" placeholder="Ask for changes: Astro picks the task up where it left off"><button class="btn gris" data-retour="${c.id}">Send</button></div>` : ""}
+    ${c.colonne === "done" ? `<div class="retour-l"><textarea data-retour-champ="${c.id}" rows="1" placeholder="Ask for changes: Astro picks the task up where it left off" aria-label="Ask for changes"></textarea><button class="btn gris" data-retour="${c.id}">Send</button></div>` : ""}
     <div class="barre-t">${c.colonne === "todo" ? `<button class="btn orange" data-col="doing" data-id-carte="${c.id}">${c.erreur ? "Try again" : "Run"}</button>${iaCarte(c) === "gpt" ? `<button class="btn gris" data-col="doing" data-id-carte="${c.id}" data-avec="claude">Run with Claude</button>` : gptLa() ? `<button class="btn gris" data-col="doing" data-id-carte="${c.id}" data-avec="gpt">Run with GPT</button>` : ""}<button class="btn gris" data-editer="${c.id}">Edit</button>${iaCarte(c) === "gpt" ? etat.gpt?.app ? `<button class="btn gris" data-app="${c.id}" data-ou="code" data-ia-app="gpt" title="Opens a new chat in the ChatGPT app with this task typed in. You press Enter.">Open in ChatGPT</button>` : "" : `<button class="btn gris" data-app="${c.id}" data-ou="code" data-ia-app="claude" title="Opens a new Claude Code chat with this task typed in. You press Enter, Astro follows it.">Open in Claude Code</button><button class="btn gris" data-app="${c.id}" data-ou="chat" data-ia-app="claude" title="Opens a normal Claude chat with this task typed in. You press Enter. Astro can't follow it.">Open in Claude chat</button>`}` : ""}${c.colonne === "done" && c.copie ? `<button class="btn vert" data-appliquer="${c.id}">Apply changes</button><button class="btn rouge" data-jeter="${c.id}">Discard</button>` : ""}${c.colonne === "done" && !c.copie ? `<button class="btn vert" data-copier="${c.id}">Copy</button><button class="btn gris" data-archiver="${c.id}">Mark as done</button>` : ""}${c.session ? `<button class="btn gris" data-claude="${c.id}">${c.colonne === "doing" ? c.ouvrirQuandFini ? "Opens when done" : "Open chat when done" : "Open chat"}</button>` : ""}${c.colonne === "done" ? `<button class="btn gris" data-relancer="${c.id}">Run again</button>` : ""}
       <span class="sep"></span>${c.colonne === "todo" && c.origine === "duet" ? `<button class="btn gris" data-rejeter-fiche="${c.id}">Not useful</button>` : `<button class="btn gris" data-suppr="${c.id}">Remove</button>`}</div></div>` : "";
   if (dh !== htmlFiche) {
+    const defile = [...document.querySelectorAll("#detail .fiche, #detail .fiche *")].filter((n) => n.scrollTop > 0).map((n) => [n.className.split(" ")[0], n.scrollTop]), memeCarte = $("detail").dataset.c === (c?.id || "");
     const ch = document.activeElement?.dataset?.retourChamp ? document.activeElement : null, val = ch?.value, pos = ch?.selectionStart;
     {
       const f0 = $("detail").firstElementChild, memeF = f0 && dh && !!htmlFiche && f0.className.split(" ")[1] === (/class="fiche (\w+)/.exec(dh) || [])[1] && $("detail").dataset.c === (c?.id || "");
@@ -13269,6 +13282,17 @@ function rendreBoard(todo, doing, done) {
         } catch {
         }
       }
+    }
+    {
+      const n = c && document.querySelector(`[data-retour-champ="${c.id}"]`);
+      if (n) {
+        if (!n.value && retourCarte[c.id]) n.value = retourCarte[c.id];
+        hauteurRetour(n);
+      }
+    }
+    if (memeCarte) for (const [k, y] of defile) {
+      const n = k && document.querySelector(`#detail .${CSS.escape(k)}`);
+      if (n) n.scrollTop = y;
     }
   }
   document.body.classList.toggle("fiche-ouverte", !!c);
@@ -13312,6 +13336,12 @@ function rendreFil() {
     $("fil").innerHTML = hf;
     cacheFil = hf;
   }
+}
+function hauteurRetour(t) {
+  const h0 = t.offsetHeight;
+  t.style.height = "auto";
+  t.style.height = Math.min(112, Math.max(36, t.scrollHeight)) + "px";
+  if (t.offsetHeight !== h0) requestAnimationFrame(taille);
 }
 function bornerFiche() {
   const f = document.querySelector("#detail .fiche"), corps = $("corps");
@@ -14066,6 +14096,7 @@ window.basculer = (force, clavier = true) => {
   if (!ouvert) {
     choisie = null;
     reprise = null;
+    champTouche = null;
     parSurvol = false;
     fermerApresAccord = false;
     vueDemandes = false;
@@ -14080,6 +14111,11 @@ window.basculer = (force, clavier = true) => {
   rendre();
   if (ouvert) taille();
 };
+let champTouche = null;
+document.addEventListener("mousedown", (e) => {
+  const t = e.target.closest?.("input:not([type=range]):not([type=checkbox]), textarea");
+  champTouche = t || null;
+}, true);
 $("champ").addEventListener("mousedown", () => {
   parSurvol = false;
   natif({ type: "clavier" });
@@ -14119,7 +14155,7 @@ window.survol = (dedans) => {
     window.basculer(true, false);
   }, 120);
   if (!dedans && ouvert) minuteur = setTimeout(() => {
-    const ae = document.activeElement, tape = ae && (ae.tagName === "SELECT" || /INPUT|TEXTAREA/.test(ae.tagName) && ae.value);
+    const ae = document.activeElement, tape = ae && (ae.tagName === "SELECT" || /INPUT|TEXTAREA/.test(ae.tagName) && (ae.value || ae === champTouche || ae.dataset?.retourChamp && ae.dataset.retourChamp === champTouche?.dataset?.retourChamp));
     if (!tape && !teteCal && !glisseEnCours && !document.querySelector(".glisse") && !(modeAccord && fermerApresAccord)) window.basculer(false);
   }, 420);
 };
@@ -14281,7 +14317,7 @@ document.addEventListener("keydown", (e) => {
       rendre();
     } else window.basculer(false);
   }
-  if (e.key === "Enter" && e.target.dataset?.retourChamp) {
+  if (e.key === "Enter" && !e.shiftKey && e.target.dataset?.retourChamp) {
     e.preventDefault();
     document.querySelector(`[data-retour="${e.target.dataset.retourChamp}"]`)?.click();
     return;
@@ -15139,7 +15175,10 @@ document.addEventListener("input", (e) => {
     htmlDem = htmlDemandes(demMontrables());
   }
   if (t.classList.contains("plan-retour")) retourPlan[t.dataset.plan] = t.value;
-  if (t.dataset?.retourChamp) retourCarte[t.dataset.retourChamp] = t.value;
+  if (t.dataset?.retourChamp) {
+    hauteurRetour(t);
+    retourCarte[t.dataset.retourChamp] = t.value;
+  }
 });
 for (const el of [document.scrollingElement, document.documentElement, document.body, $("ile"), $("corps")]) el && el.addEventListener("scroll", () => {
   if (el.scrollTop) el.scrollTop = 0;

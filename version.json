@@ -1,5 +1,5 @@
 {
-  "version": "0.5.3",
+  "version": "0.5.4",
   "depot": "Andreas97401/astro-notch",
-  "notes": ["Always allow (∞) now works on tasks too, Claude and GPT", "Turn it on from the request, the Running card or the task itself"]
+  "notes": ["Writing in a finished task no longer jumps or closes", "The reply box grows with your text and works with dictation", "Duplicate files from 0.5.3 removed"]
 }
