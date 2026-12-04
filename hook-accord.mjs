@@ -105,6 +105,12 @@ export function commandePartie(ps, commande, parents, connus = /* @__PURE__ */ n
 }
 const lirePs = () => new Promise((ok) => execFile("/bin/ps", ["-axww", "-o", "pid=,ppid=,command="], { maxBuffer: 16e6, timeout: 3e3 }, (e, out) => ok(e ? "" : out)));
 const sortie = (dec) => JSON.stringify({ hookSpecificOutput: { hookEventName: "PermissionRequest", decision: dec } });
+const PROTEGES = /(^|\/)(\.claude|\.git|\.vscode|\.idea|\.husky)(\/|$)|(^|\/)\.(zshrc|zprofile|zshenv|bashrc|bash_profile|profile|gitconfig|mcp\.json|claude\.json)$/;
+export function dossierProtege(outil, entree) {
+  if (!["Write", "Edit", "MultiEdit", "NotebookEdit"].includes(String(outil || ""))) return false;
+  const f = String(entree?.file_path || entree?.notebook_path || "");
+  return !!f && PROTEGES.test(f);
+}
 const PORT_NORMAL = `http://127.0.0.1:${4418 + Math.max(0, (process.getuid?.() ?? 501) - 501)}`;
 let ancetres = null;
 export function suivreAncetres() {
@@ -174,9 +180,10 @@ async function principal() {
       }
     }
     const vivant = suivreAncetres();
-    const posee = await poserDemande({ outil: p.tool_name, input: entree, origine: "chat", session, empreinte: empreinte(p.tool_name, entree), chat: titreChat(), hote, pid: process.pid, agent: String(p.agent_id || "").slice(0, 60) });
+    const posee = await poserDemande({ outil: p.tool_name, input: entree, origine: "chat", session, empreinte: empreinte(p.tool_name, entree), chat: titreChat(), hote, pid: process.pid, pidChat: ancetres?.at(-1), agent: String(p.agent_id || "").slice(0, 60) });
     if (!posee) return;
     ({ id, statut } = posee);
+    if (posee.dansLeChat) return;
     if (statut === "allow") return process.stdout.write(sortie(decision({ statut }, entree)));
     const lacher = async () => {
       try {
@@ -225,7 +232,7 @@ async function principal() {
   }
   if (evenement === "Stop" && !travailEnVol(p).agents) {
     try {
-      await appel("/api/chat/fin", { session, transcript: p.transcript_path }, 1500);
+      await appel("/api/chat/fin", { session, transcript: p.transcript_path, texte: String(p.last_assistant_message || "").slice(0, 8e3) }, 1500);
     } catch {
     }
   }

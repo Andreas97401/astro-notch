@@ -21,7 +21,7 @@ export function ajouterCarte(etat, { titre, detail = "", proposition = "", promp
 export function proposerDepuisPasse(etat, ajoutes = []) {
   return ajoutes.map((m) => ajouterCarte(etat, { titre: m.titre, detail: m.pourquoi, proposition: m.proposition, origine: "duet", cle: m.cle })).filter(Boolean);
 }
-export const OU_LANCER = ["fond", "code", "chat"];
+export const OU_LANCER = ["visible", "fond", "code", "chat"];
 export function lienClaude(c, ou, texteLong = null) {
   let p = promptCarte(c);
   if (ou === "chat") return `claude://claude.ai/new?surface=chat&q=${encodeURIComponent(p.slice(0, 14e3))}`;

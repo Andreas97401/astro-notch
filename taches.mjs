@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 import { spawn } from "node:child_process";
 export const CONSIGNE_TACHE = `You are Astro, running a task the user typed in their Mac's notch. Work on your own until it is done, without asking questions: pick the reasonable option and say which.
 Never send, post, publish, pay, delete or book anything. When the task needs that, prepare it fully (the exact text, the amount, the recipient) and stop: the user does the last click himself.
+Never create or edit files inside a .claude, .git or .vscode folder, nor shell config files: Claude Code stops and asks the user for each such write, which blocks the task. Put scripts and drafts next to the work instead (for example perso/<project>/).
 Your final answer is shown in a small panel: answer in the language of the task, at most 8 short lines: what you did, then what is ready (the text to copy in full if there is one), then what is left. Never use an em dash. No markdown tables, no headings: plain sentences, at most a short dash list.`;
 const court = (s, n = 70) => {
   s = String(s ?? "").replace(/\s+/g, " ").trim();

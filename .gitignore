@@ -1,4 +1,2 @@
 .DS_Store
-dist/
-electron/
 node_modules/

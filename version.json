@@ -1,5 +1,5 @@
 {
-  "version": "0.5.6",
+  "version": "0.5.7",
   "depot": "Andreas97401/astro-notch",
-  "notes": ["History: find, reread and reopen every task you marked as done", "Dropping in the notch never misses"]
+  "notes": ["Claude tasks start on their own in a Claude Code chat you can watch in the app, on the web and on your phone", "Protected folders (.claude, .git): Allow and Deny from the notch work for Astro's tasks", "Open the chat takes you straight to the Claude app"]
 }

@@ -11786,6 +11786,11 @@ body.accord .demande .diff span {
 .source-d .ailleurs-d {
   white-space: nowrap;
 }
+.note-vis {
+  margin: 6px 2px 0;
+  font-size: 12px;
+  color: rgba(235, 235, 245, .6);
+}
 .h-ouvrir {
   margin-left: auto;
   display: inline-flex;
@@ -13290,6 +13295,8 @@ function demandeHtml(d) {
     return `<div class="demande choix-d" data-id="${d.id}">${sourceDem(d)}<div class="t"><b>${d.questions.length > 1 ? `${nomIA(d)} asks you ${d.questions.length} questions` : `${nomIA(d)} asks you`}</b>${qs}</div>
       <div class="barre-d"><button class="btn rouge" data-passer="${d.id}" title="Leave it to ${nomIA(d)}'s own question box">Answer in ${nomIA(d)}</button><button class="btn vert" data-repondre="${d.id}">Send answer</button></div></div>`;
   }
+  if (d.dansLeChat && d.relais) return `<div class="demande" data-id="${d.id}">${sourceDem(d)}<span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><div class="t"><b>${esc(d.phrase || "Wants to use " + d.outil)}</b><span class="dem-risque">Protected folder. Your answer goes straight into the task's chat.</span>${d.apercu ? `<div class="diff">${d.apercu.retire ? `<span class="moins">− ${esc(d.apercu.retire)}</span>` : ""}${d.apercu.ajoute ? `<span class="plus">+ ${esc(d.apercu.ajoute)}</span>` : ""}</div>` : d.resume ? `<code>${esc(d.resume)}</code>` : ""}</div><button class="btn rouge" data-refus="${d.id}" title="Deny (⌃⌥N)">Deny</button><button class="btn vert" data-accord="${d.id}" title="Allow (⌃⌥Y)">Allow</button></div>`;
+  if (d.dansLeChat) return `<div class="demande" data-id="${d.id}">${sourceDem(d)}<span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><div class="t"><b>Waiting for you in the chat: ${esc(d.phrase || d.outil)}</b><span class="dem-risque">Claude Code asks this one itself (protected folder). Answer it in the chat.</span>${d.resume ? `<code>${esc(d.resume)}</code>` : ""}</div><div class="barre-d"><button class="btn rouge" data-passer="${d.id}" title="Hide it here (Claude still waits in the chat)">Hide</button>${d.lien || d.hote ? `<button class="btn vert" data-ouvrirchat="${d.id}">Open the chat</button>` : ""}</div></div>`;
   if (d.plan != null) return `<div class="demande choix-d plan-d" data-id="${d.id}">${sourceDem(d)}<div class="t"><b>Plan ready for your OK</b><div class="plan-txt">${esc(d.plan)}</div>
       <textarea class="plan-retour" data-plan="${d.id}" rows="2" placeholder="What should change? Only needed for Keep planning">${esc(retourPlan[d.id] || "")}</textarea></div>
       <div class="barre-d"><button class="btn rouge" data-replan="${d.id}">Keep planning</button><button class="btn vert" data-accord="${d.id}" title="Approve plan (⌃⌥Y)">Approve plan</button></div></div>`;
@@ -13300,8 +13307,8 @@ const teteLisible = () => reg.tete === true && Date.now() - teteVue < 1500;
 const demMontrables = () => demandes().filter((d) => Date.now() - (vuesDemandes.get(d.id) || 0) >= 700);
 function htmlDemandes(dem) {
   const h = dem.map(demandeHtml).join("");
-  const outils = dem.filter((d) => !d.questions && d.plan == null).length;
-  const nChats = new Set(dem.filter((d) => !d.questions && d.plan == null).map((d) => d.session || d.carte || d.id)).size;
+  const outils = dem.filter((d) => !d.questions && d.plan == null && !d.dansLeChat).length;
+  const nChats = new Set(dem.filter((d) => !d.questions && d.plan == null && !d.dansLeChat).map((d) => d.session || d.carte || d.id)).size;
   const h2 = dem.length > 1 ? `<div class="compte-dem">${dem.length} requests waiting${outils > 1 ? `<button class="tout-ok" data-tout>Allow all ${outils}${nChats > 1 ? ` from ${nChats} chats` : ""}</button>` : ""}</div>` + h : h;
   return h2;
 }
@@ -13366,8 +13373,8 @@ const boutonInf = (c, grand) => {
 };
 function ligneHtml(c) {
   const t = tacheDe(c), dep = ouverte === c.id;
-  const actions = c.colonne === "todo" ? `<button class="act-run" data-col="doing" title="Run">${ico.run}<span>Run</span></button>` : c.colonne === "doing" ? `${["app", "chat"].includes(c.mode) ? "" : boutonInf(c)}<button class="mini" data-col="todo" title="Stop">${ico.stop}</button>` : c.copie ? `<button class="act-run" data-ouvrir="board" data-carte="${c.id}" title="See the diff, then Apply or Discard"><span>Review changes</span></button>` : `<button class="mini ok" data-archiver="${c.id}" title="Mark as done">${ico.ok}</button>`;
-  const sous = c.colonne === "doing" ? `<span class="etape">${esc(c.mode === "chat" ? `Open in a ${nomIA(c)} chat` : c.mode === "app" ? c.session ? `Working in the ${nomIA(c)} app` : `Press Enter in the new ${nomIA(c)} chat` : t?.etapes?.at(-1)?.texte || c.etape || (t?.statut === "queued" ? "Waiting its turn" : "Starting"))}</span>` : c.colonne === "done" ? `<span class="res">${(c.fichiers || []).length ? `<i class="pp-mini">${c.fichiers.length} file${c.fichiers.length > 1 ? "s" : ""}</i> ` : ""}${esc(apercu(c.resultat))}</span>` : c.erreur ? `<span class="err">${esc(c.erreur)}</span>` : "";
+  const actions = c.colonne === "todo" ? `<button class="act-run" data-col="doing" title="Run">${ico.run}<span>Run</span></button>` : c.colonne === "doing" ? `${["app", "chat", "visible"].includes(c.mode) ? "" : boutonInf(c)}<button class="mini" data-col="todo" title="Stop">${ico.stop}</button>` : c.copie ? `<button class="act-run" data-ouvrir="board" data-carte="${c.id}" title="See the diff, then Apply or Discard"><span>Review changes</span></button>` : `<button class="mini ok" data-archiver="${c.id}" title="Mark as done">${ico.ok}</button>`;
+  const sous = c.colonne === "doing" ? `<span class="etape">${esc(c.mode === "chat" ? `Open in a ${nomIA(c)} chat` : c.mode === "visible" ? c.fileVisible ? "Waiting its turn" : c.chatDebut ? "Working in a Claude Code chat" : "Starting the Claude Code chat" : c.mode === "app" ? c.session ? `Working in the ${nomIA(c)} app` : `Press Enter in the new ${nomIA(c)} chat` : t?.etapes?.at(-1)?.texte || c.etape || (t?.statut === "queued" ? "Waiting its turn" : "Starting"))}</span>` : c.colonne === "done" ? `<span class="res">${(c.fichiers || []).length ? `<i class="pp-mini">${c.fichiers.length} file${c.fichiers.length > 1 ? "s" : ""}</i> ` : ""}${esc(apercu(c.resultat))}</span>` : c.erreur ? `<span class="err">${esc(c.erreur)}</span>` : "";
   const neuve = !cartesVues.has(c.id + c.colonne);
   cartesVues.add(c.id + c.colonne);
   return `<div class="ligne-t ${neuve ? "neuve" : "deja"} ${c.colonne === "doing" && confiante(c) ? "confiant" : ""} ${c.colonne} ${dep ? "dep" : ""}" data-id="${c.id}">
@@ -13418,7 +13425,7 @@ function rendreBoard(todo, doing, done) {
     ${c.origine === "rappel" ? '<p class="ed-note">This only changes the task in Astro. The reminder in Apple Reminders keeps its text.</p>' : ""}</div>` : c ? `<div class="fiche ${c.colonne}"><div class="fiche-tete"><i class="pastille ${c.origine === "duet" ? "duet" : c.origine === "rappel" ? "rappel" : ""}"></i><b>${esc(c.titre)}</b>${tagIA(c)}${c.minutes ? `<span class="min">${c.minutes} min</span>` : ""}<button class="mini" data-fermer title="Close">${ico.x}</button></div>
     ${c.erreur && c.colonne === "todo" ? `<p class="err-fiche">${esc(c.erreur)}${/no credit left/.test(c.erreur) && (iaCarte(c) === "gpt" ? !claudeHors() : gptLa()) ? ` <button class="btn vert" data-col="doing" data-id-carte="${c.id}" data-avec="${iaCarte(c) === "gpt" ? "claude" : "gpt"}">Run with ${iaCarte(c) === "gpt" ? "Claude" : "GPT"}</button>` : ""}${/isn't installed/.test(c.erreur) ? ' <button class="btn vert" data-cli="installer">Install Claude Code</button>' : /GPT is signed out/.test(c.erreur) ? ' <button class="btn vert" data-gpt="connexion">Sign in</button>' : /signed out/.test(c.erreur) ? ' <button class="btn vert" data-cli="connexion">Sign in</button>' : ""}</p>` : ""}
     ${c.detail ? `<p><em>Why</em>${esc(c.detail)}</p>` : ""}${c.livrable ? `<p><em>Ready</em>${esc(c.livrable)}</p>` : ""}
-    ${c.resultat ? `<div class="rendu">${md(c.resultat)}</div>` : ""}
+    ${c.resultat ? `<div class="rendu">${md(c.resultat)}</div>` : ""}${c.noteVisible ? `<p class="note-vis">${esc(c.noteVisible)}</p>` : ""}
     ${c.colonne === "doing" && ["app", "chat"].includes(c.mode) && !c.session ? `<p>${c.mode === "chat" ? "This task is in a chat of its own. Astro cannot see that chat, so tell it when the work is done." : `The task is typed in a new ${nomIA(c)} chat. Press Enter there and Astro follows it.`}</p><div class="barre-t"><button class="btn gris" data-col="todo" data-id-carte="${c.id}">Back to To do</button>${c.mode === "chat" ? `<button class="btn vert" data-col="archive" data-id-carte="${c.id}">Mark as done</button>` : `<button class="btn gris" data-app="${c.id}" data-ou="code">Open it again</button>`}</div>` : c.colonne === "doing" ? (() => {
     const t = tacheDe(c), et = (t?.etapes || []).slice(-6);
     return `<div class="direct"><div class="direct-tete"><span class="anim-d"><i></i><i></i><i></i></span><b>Live</b><span>what Astro is doing right now</span>${boutonInf(c, true)}<button class="btn gris" data-col="todo" data-id-carte="${c.id}">Stop</button></div><ol>${et.map((x, i) => `<li class="${i === et.length - 1 ? "derniere" : ""}">${esc(x.texte)}</li>`).join("") || '<li class="derniere">Starting…</li>'}</ol>${t?.pensee ? `<p class="pensee">${esc(t.pensee)}</p>` : ""}</div>`;
@@ -13426,7 +13433,7 @@ function rendreBoard(todo, doing, done) {
     ${c.colonne === "done" || c.colonne === "archive" ? preuve(c) : ""}
     ${c.colonne === "done" && c.diff ? vueDiff(c) : ""}
     ${c.colonne === "done" ? `<div class="retour-l"><textarea data-retour-champ="${c.id}" rows="1" placeholder="Ask for changes: Astro picks the task up where it left off" aria-label="Ask for changes"></textarea><button class="btn gris" data-retour="${c.id}">Send</button></div>` : ""}
-    <div class="barre-t">${c.colonne === "todo" ? `<button class="btn orange" data-col="doing" data-id-carte="${c.id}">${c.erreur ? "Try again" : "Run"}</button>${iaCarte(c) === "gpt" ? `<button class="btn gris" data-col="doing" data-id-carte="${c.id}" data-avec="claude">Run with Claude</button>` : gptLa() ? `<button class="btn gris" data-col="doing" data-id-carte="${c.id}" data-avec="gpt">Run with GPT</button>` : ""}<button class="btn gris" data-editer="${c.id}">Edit</button>${iaCarte(c) === "gpt" ? etat.gpt?.app ? `<button class="btn gris" data-app="${c.id}" data-ou="code" data-ia-app="gpt" title="Opens a new chat in the ChatGPT app with this task typed in. You press Enter.">Open in ChatGPT</button>` : "" : `<button class="btn gris" data-app="${c.id}" data-ou="code" data-ia-app="claude" title="Opens a new Claude Code chat with this task typed in. You press Enter, Astro follows it.">Open in Claude Code</button><button class="btn gris" data-app="${c.id}" data-ou="chat" data-ia-app="claude" title="Opens a normal Claude chat with this task typed in. You press Enter. Astro can't follow it.">Open in Claude chat</button>`}` : ""}${c.colonne === "done" && c.copie ? `<button class="btn vert" data-appliquer="${c.id}">Apply changes</button><button class="btn rouge" data-jeter="${c.id}">Discard</button>` : ""}${c.colonne === "done" && !c.copie ? `<button class="btn vert" data-copier="${c.id}">Copy</button><button class="btn gris" data-archiver="${c.id}">Mark as done</button>` : ""}${c.session ? `<button class="btn gris" data-claude="${c.id}">${c.colonne === "doing" ? c.ouvrirQuandFini ? "Opens when done" : "Open chat when done" : "Open chat"}</button>` : ""}${c.colonne === "done" ? `<button class="btn gris" data-relancer="${c.id}">Run again</button>` : ""}
+    <div class="barre-t">${c.colonne === "todo" ? `<button class="btn orange" data-col="doing" data-id-carte="${c.id}">${c.erreur ? "Try again" : "Run"}</button>${iaCarte(c) === "gpt" ? `<button class="btn gris" data-col="doing" data-id-carte="${c.id}" data-avec="claude">Run with Claude</button>` : gptLa() ? `<button class="btn gris" data-col="doing" data-id-carte="${c.id}" data-avec="gpt">Run with GPT</button>` : ""}<button class="btn gris" data-editer="${c.id}">Edit</button>${iaCarte(c) === "gpt" ? etat.gpt?.app ? `<button class="btn gris" data-app="${c.id}" data-ou="code" data-ia-app="gpt" title="Opens a new chat in the ChatGPT app with this task typed in. You press Enter.">Open in ChatGPT</button>` : "" : `<button class="btn gris" data-app="${c.id}" data-ou="code" data-ia-app="claude" title="Opens a new Claude Code chat with this task typed in. You press Enter, Astro follows it.">Open in Claude Code</button><button class="btn gris" data-app="${c.id}" data-ou="chat" data-ia-app="claude" title="Opens a normal Claude chat with this task typed in. You press Enter. Astro can't follow it.">Open in Claude chat</button>`}` : ""}${c.colonne === "done" && c.copie ? `<button class="btn vert" data-appliquer="${c.id}">Apply changes</button><button class="btn rouge" data-jeter="${c.id}">Discard</button>` : ""}${c.colonne === "done" && !c.copie ? `<button class="btn vert" data-copier="${c.id}">Copy</button><button class="btn gris" data-archiver="${c.id}">Mark as done</button>` : ""}${c.colonne === "doing" && c.mode === "visible" ? c.lienRc ? `<button class="btn gris" data-claude="${c.id}">Watch live</button>` : "" : c.session ? `<button class="btn gris" data-claude="${c.id}">${c.colonne === "doing" ? c.ouvrirQuandFini ? "Opens when done" : "Open chat when done" : "Open chat"}</button>` : ""}${c.colonne === "done" ? `<button class="btn gris" data-relancer="${c.id}">Run again</button>` : ""}
       <span class="sep"></span>${c.colonne === "todo" && c.origine === "duet" ? `<button class="btn gris" data-rejeter-fiche="${c.id}">Not useful</button>` : `<button class="btn gris" data-suppr="${c.id}">Remove</button>`}</div></div>` : "";
   if (dh !== htmlFiche) {
     const defile = [...document.querySelectorAll("#detail .fiche, #detail .fiche *")].filter((n) => n.scrollTop > 0).map((n) => [n.className.split(" ")[0], n.scrollTop]), memeCarte = $("detail").dataset.c === (c?.id || "");
@@ -14839,6 +14846,11 @@ document.addEventListener("click", async (e) => {
     repondre(b.dataset.passer, { decision: "passer" }, false, b);
     return;
   }
+  if (b.dataset.ouvrirchat) {
+    fetch(`/api/demandes/${b.dataset.ouvrirchat}/chat`, { method: "POST" });
+    son("clic");
+    return;
+  }
   if (b.dataset.replan) {
     repondre(b.dataset.replan, { decision: "deny", message: (retourPlan[b.dataset.replan] || "").trim() || "Keep planning: the plan is not approved yet." }, false, b);
     return;
@@ -14933,7 +14945,7 @@ const visTete = () => {
 };
 const demTete = () => {
   const d = visTete();
-  return d && !d.questions && d.plan == null ? d : null;
+  return d && !d.questions && d.plan == null && !d.dansLeChat ? d : null;
 };
 const questTete = () => {
   const d = visTete();
@@ -15238,6 +15250,10 @@ window.raccourciDemande = (a) => {
     if (a === "non") return repondre(d.id, { decision: "passer" }, false);
     vueDemandes = true;
     window.basculer(true, false);
+    return;
+  }
+  if (d.dansLeChat && !d.relais) {
+    if (a !== "non") fetch(`/api/demandes/${d.id}/chat`, { method: "POST" });
     return;
   }
   if (d.plan != null) return repondre(d.id, a === "oui" ? { decision: "allow" } : { decision: "deny", message: (retourPlan[d.id] || "").trim() || "Keep planning: the plan is not approved yet." }, a === "oui");
@@ -15842,7 +15858,7 @@ function demanderUsage() {
   if (etat.gpt?.installe) fetch("/api/gpt/lire", { method: "POST" }).catch(() => {
   });
 }
-let reg = { ia: "claude", sons: true, volume: 0.4, passeAuto: false, isoler: false, parallele: 3, inscrireAuto: false, runDans: "fond", majAuto: true, tete: false, teteVoix: false, teteSeuils: { nod: 6, shake: 9 }, heuresCalmes: true, clavierDemandes: true, regule: true, reunion: true, listes: [] }, listesDispo = [], dossierGit = false;
+let reg = { ia: "claude", sons: true, volume: 0.4, passeAuto: false, isoler: false, parallele: 3, inscrireAuto: false, runDans: "visible", majAuto: true, tete: false, teteVoix: false, teteSeuils: { nod: 6, shake: 9 }, heuresCalmes: true, clavierDemandes: true, regule: true, reunion: true, listes: [] }, listesDispo = [], dossierGit = false;
 let outilRappels = true;
 async function chargerReglages() {
   let ok = false;
@@ -15943,7 +15959,7 @@ function rendreReglages() {
       <button class="ligne-r" data-bascule="passeAuto"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/></svg></span><div><b>Hourly suggestions</b><span>Astro reads your day every hour and adds tasks. Off: only when you press Propose</span></div>${ok(reg.passeAuto)}</button>
       ${dossierGit || reg.isoler ? `<button class="ligne-r" data-bascule="isoler"><span class="r-ico"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/></svg></span><div><b>Work on a copy of my files</b><span>Nothing changes in your folder until you press Apply. Commands and messages still act for real</span></div>${ok(reg.isoler)}</button>` : ""}
       <div class="ligne-r"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M12 4 3 9l9 5 9-5z"/><path d="M3 14l9 5 9-5"/></svg></span><div><b>Tasks at once</b><span>How many cards Astro works on at the same time. More = faster, but uses your limits faster</span></div><select id="parallele">${[1, 2, 3, 5].map((v) => `<option value="${v}" ${reg.parallele === v ? "selected" : ""}>${v}</option>`).join("")}</select></div>
-      <div class="ligne-r"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M5 12h12M12 6.5 17.5 12 12 17.5"/><path d="M20.5 5v14"/></svg></span><div><b>Run tasks in</b><span>${{ fond: "The work starts on its own and you follow each step here", code: "A new chat opens in the app with the task typed. You press Enter, Astro follows it", chat: "A normal Claude chat opens with the task typed. You press Enter, then mark it done yourself" }[reg.runDans || "fond"]}</span></div><select id="runDans" aria-label="Run tasks in">${[["fond", "Background"], ["code", "Claude Code chat"], ["chat", "Claude chat"]].map(([v, l]) => `<option value="${v}" ${(reg.runDans || "fond") === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+      <div class="ligne-r"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M5 12h12M12 6.5 17.5 12 12 17.5"/><path d="M20.5 5v14"/></svg></span><div><b>Run tasks in</b><span>${{ visible: "The task starts on its own in a Claude Code chat you can watch in the Claude app, on the web and on your phone", fond: "The work starts on its own and you follow each step here", code: "A new chat opens in the app with the task typed. You press Enter, Astro follows it", chat: "A normal Claude chat opens with the task typed. You press Enter, then mark it done yourself" }[reg.runDans || "visible"]}</span></div><select id="runDans" aria-label="Run tasks in">${[["visible", "Claude Code, visible"], ["fond", "Background"], ["code", "Claude Code chat"], ["chat", "Claude chat"]].map(([v, l]) => `<option value="${v}" ${(reg.runDans || "visible") === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
       <button class="ligne-r" data-bascule="inscrireAuto"><span class="r-ico"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M9 12h6M12 9v6"/></svg></span><div><b>Add finished tasks to the Claude app</b><span>On: each finished task appears in the app by itself, but the app comes to the front. Off: it appears when you press Open chat</span></div>${ok(reg.inscrireAuto)}</button>
       <div class="ligne-r"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M5 10v4h3l4 3.5v-11L8 10z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/></svg></span><div><b>Volume</b><span>${reg.volume > 0 ? Math.round(reg.volume * 100) + "%" : "Muted"}</span></div><input type="range" min="0" max="1" step="0.05" value="${reg.volume}" id="volume"></div>
       <button class="ligne-r" data-bascule="heuresCalmes"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg></span><div><b>Quiet hours</b><span>No sound or pop-up from 22:00 to 7:00</span></div>${ok(reg.heuresCalmes)}</button>

@@ -3,14 +3,15 @@ import os from "node:os";
 import path from "node:path";
 import http from "node:http";
 import crypto from "node:crypto";
-import { spawn, execFile } from "node:child_process";
+import { spawn, execFile, execFileSync } from "node:child_process";
 import { suivrePlan, resumePlan, sorteDeFin } from "./chats.mjs";
 import { hoteValide, lienChat, lienNouveau, trouverCodex, lireEtatGpt, poserCrochets, retirerCrochets, crochetsPoses, fichierCrochets, dossierCodex, appGpt } from "./gpt.mjs";
 import { fileURLToPath } from "node:url";
 import { creerTaches } from "./taches.mjs";
+import { argsVisible, lienDans, lienTranscript, raisonEchec } from "./visible.mjs";
 import { racineGit, creerCopie, diffCopie, appliquerCopie, jeterCopie } from "./copie.mjs";
 import { verifierHooks, fichierReglages } from "./hooks.mjs";
-import { champsDe, resoudre } from "./hook-accord.mjs";
+import { champsDe, resoudre, dossierProtege } from "./hook-accord.mjs";
 import { lancerSuggestions, lancerSuggestionsGpt } from "./suggerer.mjs";
 import { ajouterCarte, deplacer, suivreTaches, proposerDepuisPasse, promptCarte, rejeter, enfantsPrets, libererEnfants, modifierCarte, lienClaude, OU_LANCER } from "./tableau.mjs";
 import { signauxMails, signauxFactures, signauxJour, lireReponseClaude, integrer, passeDue } from "./lib.mjs";
@@ -41,7 +42,7 @@ const REGLAGES_DEFAUT = {
   isoler: false,
   parallele: 3,
   inscrireAuto: false,
-  runDans: "fond",
+  runDans: "visible",
   majAuto: true,
   tete: false,
   teteVoix: false,
@@ -82,6 +83,7 @@ export function questionsDe(i) {
 }
 const portNormal = 4418 + Math.max(0, (process.getuid?.() ?? 501) - 501), portHooks = process.env.DUET_PORT && +process.env.DUET_PORT !== portNormal ? +process.env.DUET_PORT : null;
 const appClaude = () => ["/Applications/Claude.app", path.join(os.homedir(), "Applications/Claude.app")].some((f) => fs.existsSync(f));
+export const versApp = (l, app = appClaude()) => app && /^https:\/\/claude\.ai\//.test(String(l || "")) ? String(l).replace(/^https:/, "claude:") : l;
 export async function diagnostic({ claude = trouverClaude(), app = appClaude(), script, executer, reparer = true } = {}) {
   const exe = executer || ((f, a) => new Promise((ok) => execFile(f, a, { timeout: 15e3, env: { ...process.env, CLAUDECODE: "", CLAUDE_CODE_ENTRYPOINT: "" } }, (e, out) => ok({ code: e ? e.killed ? "lent" : e.code ?? 1 : 0, sortie: String(out || "") }))));
   let connecte = null, formule = "";
@@ -121,6 +123,7 @@ export const demandesOrphelines = (e) => {
   return (e.demandes || []).filter((d) => d.statut === "attente" && d.origine !== "chat" && d.carte && !vives.has(d.carte)).map((d) => d.id);
 };
 export const cleConfiance = (d) => d?.origine === "chat" ? d.session || null : d?.carte ? `carte:${d.carte}` : null;
+export const lienDemande = (e, d) => d?.session && (e?.cartes || []).find((c) => c.session === d.session && c.lienRc)?.lienRc || (hoteValide(d?.hote || "") ? lienChat(d.hote) : null);
 export function lireConfiance(f, maintenant = Date.now()) {
   try {
     if (maintenant - fs.statSync(f).mtimeMs > 18e4) return [];
@@ -407,6 +410,22 @@ function ouvrirChat(session, titre = "") {
   }, 15e3);
 }
 process.on("unhandledRejection", (e) => console.error((/* @__PURE__ */ new Date()).toISOString(), "promesse rejetée :", e?.message || e));
+function tuerGroupe(pid) {
+  if (!pid) return;
+  try {
+    if (!execFileSync("/bin/ps", ["-o", "command=", "-p", String(pid)]).toString().includes("--remote-control")) return;
+  } catch {
+    return;
+  }
+  try {
+    process.kill(-pid, "SIGTERM");
+  } catch {
+    try {
+      process.kill(pid, "SIGTERM");
+    } catch {
+    }
+  }
+}
 function serveur(port) {
   const apresMaj = () => {
     const e = lireEtat();
@@ -452,7 +471,11 @@ function serveur(port) {
   {
     const e = lireEtat();
     let n = 0;
-    for (const c of e.cartes || []) if (c.colonne === "doing" && !c.tacheId && !c.session && !["app", "chat"].includes(c.mode)) {
+    for (const c of e.cartes || []) if (c.colonne === "doing" && !c.tacheId && !(c.session && c.mode !== "visible" || c.chatDebut) && !["app", "chat"].includes(c.mode)) {
+      if (c.mode === "visible") {
+        tuerGroupe(c.pidVisible);
+        c.fileVisible = null;
+      }
       c.colonne = "todo";
       c.erreur = "Interrupted when Astro restarted. Press Run to try again.";
       n++;
@@ -624,12 +647,187 @@ ${promptCarte(c).slice(0, 1500)}…`;
       });
     });
   };
-  const lancerCarte = (id, forcer = false) => {
+  const visibles = /* @__PURE__ */ new Map();
+  const tuerVisible = (id, pid) => {
+    const v = visibles.get(id);
+    visibles.delete(id);
+    tuerGroupe(v?.p.pid || pid);
+    try {
+      fs.unlinkSync(path.join(DIR, `visible-${id}.in`));
+    } catch {
+    }
+  };
+  const questionAffichee = (id) => {
+    const v = visibles.get(id);
+    if (!v) return false;
+    let t = "";
+    try {
+      t = fs.readFileSync(v.log, "utf8").slice(-6e3);
+    } catch {
+    }
+    return /Doyouwantto/i.test(t.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, "").replace(/\s+/g, "").slice(-2500));
+  };
+  const taperDans = (id, touches) => {
+    if (!questionAffichee(id)) return false;
+    const f = path.join(DIR, `visible-${id}.in`);
+    try {
+      const w = fs.openSync(f, fs.constants.O_WRONLY | fs.constants.O_NONBLOCK);
+      fs.writeSync(w, touches);
+      fs.closeSync(w);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const garderVisibles = () => {
+    const e = lireEtat();
+    const finies = (e.cartes || []).filter((c) => c.mode === "visible" && c.colonne === "done" && c.pidVisible).sort((a, b) => String(b.fini).localeCompare(String(a.fini)));
+    const vieilles = finies.slice(5);
+    if (!vieilles.length) return;
+    vieilles.forEach((c) => {
+      tuerVisible(c.id, c.pidVisible);
+      c.pidVisible = null;
+    });
+    ecrireEtat(e);
+  };
+  const suivanteVisible = () => {
+    const att = (lireEtat().cartes || []).filter((c) => c.colonne === "doing" && c.mode === "visible" && c.fileVisible).sort((a, b) => a.fileVisible - b.fileVisible)[0];
+    if (att) lancerVisible(att.id);
+  };
+  const lancerVisible = (id) => {
+    if (process.platform === "win32" || DEMO) return false;
     const e = lireEtat();
     const c = (e.cartes || []).find((x) => x.id === id);
+    if (!c) return true;
+    choisirIA(c);
+    if (c.ia === "gpt" || c.isole || reglages(e).isoler || c.copie) return false;
+    const retour = c.retour, reprendre = c.reprendre, reprend = retour || reprendre ? reprendre || c.session || (e.taches || []).find((t) => t.id === c.tacheId)?.session : null;
+    if ((retour || reprendre) && !reprend) return false;
+    if (visibles.has(id) || (retour || reprendre) && c.pidVisible) {
+      if (!(retour || reprendre)) return true;
+      tuerVisible(id, c.pidVisible);
+      c.pidVisible = null;
+      ecrireEtat(e);
+      setTimeout(() => lancerVisible(id), 1500);
+      return true;
+    }
+    const enMarche = (e.cartes || []).filter((x) => x.id !== id && x.colonne === "doing" && x.mode === "visible" && visibles.has(x.id)).length;
+    c.colonne = "doing";
+    c.mode = "visible";
+    c.erreur = null;
+    c.ouvrir = null;
+    if (enMarche >= Math.max(1, Number(reglages(e).parallele) || 1)) {
+      c.fileVisible ||= Date.now();
+      c.etape = "Waiting its turn";
+      ecrireEtat(e);
+      return true;
+    }
+    let texte = retour || (reprendre ? "You were interrupted while working on this task. Continue where you left off and finish it." : promptCarte(c));
+    const log = path.join(DIR, `visible-${id}.log`);
+    let p;
+    try {
+      fs.mkdirSync(DIR, { recursive: true });
+      fs.writeFileSync(log, "");
+      if (texte.length > 6e4) {
+        const f = path.join(DIR, `task-${id}.md`);
+        fs.writeFileSync(f, texte);
+        texte = `Read this file first, it is the full task: ${f}
+
+${texte.slice(0, 1500)}…`;
+      }
+      const tube = path.join(DIR, `visible-${id}.in`);
+      try {
+        fs.unlinkSync(tube);
+      } catch {
+      }
+      execFileSync("/usr/bin/mkfifo", ["-m", "600", tube]);
+      p = spawn("/bin/sh", ["-c", 'exec 3<>"$1"; shift; cat <&3 | /usr/bin/script -q "$@"', "sh", tube, log, binClaude(), ...argsVisible({ titre: c.titre, prompt: texte, id, reprend })], { cwd: RACINE, detached: true, stdio: "ignore", env: { ...process.env, ASTRO_SESSION: "1", CLAUDE_CODE_SESSION_ATTENDED: "1" } });
+    } catch (err) {
+      console.error("tâche visible :", err.message);
+      return false;
+    }
+    Object.assign(c, { fileVisible: null, tacheId: null, retour: null, reprendre: null, lienRc: null, chatDebut: null, noteVisible: null, etape: "Starting the Claude Code chat", pidVisible: p.pid, visibleDepuis: (/* @__PURE__ */ new Date()).toISOString() });
+    ecrireEtat(e);
+    visibles.set(id, { p, log });
+    const t0 = Date.now();
+    let fini = false;
+    const lireLog = () => {
+      try {
+        return fs.readFileSync(log, "utf8").slice(-3e4);
+      } catch {
+        return "";
+      }
+    };
+    const echec = (raison) => {
+      if (fini) return;
+      fini = true;
+      clearInterval(regarde);
+      tuerVisible(id);
+      console.error("tâche visible :", raison);
+      const e2 = lireEtat();
+      const k = (e2.cartes || []).find((z) => z.id === id);
+      if (!k || k.colonne !== "doing" || k.chatDebut) return;
+      Object.assign(k, { mode: "fond", retour, reprendre, noteVisible: `Ran in the background: ${raison}.` });
+      ecrireEtat(e2);
+      lancerCarte(id, false, true);
+      suivanteVisible();
+    };
+    const regarde = setInterval(() => {
+      const k = (lireEtat().cartes || []).find((x) => x.id === id);
+      if (!k || k.colonne !== "doing" || k.mode !== "visible") {
+        clearInterval(regarde);
+        return;
+      }
+      const lien = !k.lienRc && (lienDans(lireLog()) || k.transcript && (() => {
+        try {
+          return lienTranscript(fs.readFileSync(k.transcript, "utf8").slice(0, 2e5));
+        } catch {
+          return null;
+        }
+      })());
+      if (lien) patcher((x) => {
+        const y = (x.cartes || []).find((z) => z.id === id);
+        if (y) y.lienRc = lien;
+      });
+      if (k.chatDebut && (k.lienRc || lien || Date.now() - t0 > 12e4)) {
+        clearInterval(regarde);
+        return;
+      }
+      if (!k.chatDebut && Date.now() - t0 > 9e4) echec(raisonEchec(lireLog()));
+    }, 2e3);
+    regarde.unref?.();
+    p.on("exit", () => {
+      if (visibles.get(id)?.p === p) visibles.delete(id);
+      const k = (lireEtat().cartes || []).find((x) => x.id === id);
+      if (k && k.colonne === "doing" && k.mode === "visible" && !fini) {
+        if (!k.chatDebut) return echec(raisonEchec(lireLog()));
+        fini = true;
+        clearInterval(regarde);
+        patcher((x) => {
+          const y = (x.cartes || []).find((z) => z.id === id);
+          if (y && y.colonne === "doing") Object.assign(y, { colonne: "todo", reprendre: y.session, erreur: "The Claude Code chat closed before the task was done. Press Run to continue." });
+        });
+      }
+      try {
+        fs.unlinkSync(log);
+      } catch {
+      }
+      suivanteVisible();
+    });
+    return true;
+  };
+  const lancerCarte = (id, forcer = false, fond = false) => {
+    let e = lireEtat();
+    let c = (e.cartes || []).find((x) => x.id === id);
     if (!c) return;
     const ou = reglages(e).runDans;
-    if (ou !== "fond" && !c.retour && !c.reprendre) return lancerDansApp(id, ou);
+    if (ou === "visible" && !fond && lancerVisible(id)) return;
+    if (ou === "visible") {
+      e = lireEtat();
+      c = (e.cartes || []).find((x) => x.id === id);
+      if (!c) return;
+    }
+    if (!["fond", "visible"].includes(ou) && !c.retour && !c.reprendre) return lancerDansApp(id, ou);
     c.enPause = null;
     c.mode = "fond";
     c.ouvrir = null;
@@ -777,7 +975,7 @@ ${promptCarte(c).slice(0, 1500)}…`;
     };
     const mortes = new Set(att.filter((d) => {
       const muet = t - vieDemandes.get(d.id);
-      return d.pid ? muet > 2500 && !vit(d.pid) : muet > 45e3;
+      return d.dansLeChat ? !!d.pidChat && !vit(d.pidChat) : d.pid ? muet > 2500 && !vit(d.pid) : muet > 45e3;
     }).map((d) => d.id));
     if (mortes.size) patcher((e) => {
       for (const d of e.demandes || []) if (mortes.has(d.id) && d.statut === "attente") {
@@ -831,7 +1029,7 @@ ${promptCarte(c).slice(0, 1500)}…`;
     try {
       const e = lireEtat(), t = Date.now();
       let n = 0;
-      for (const d of e.demandes || []) if (d.statut === "attente" && t - Date.parse(d.cree) > (d.origine !== "chat" ? 11 : d.pid ? 361 : 31) * 6e4) {
+      for (const d of e.demandes || []) if (d.statut === "attente" && t - Date.parse(d.cree) > (d.origine !== "chat" ? 11 : d.pid || d.dansLeChat ? 361 : 31) * 6e4) {
         d.statut = "expire";
         d.repondu = (/* @__PURE__ */ new Date()).toISOString();
         n++;
@@ -1109,8 +1307,8 @@ ${promptCarte(c).slice(0, 1500)}…`;
         const e = lireEtat();
         const c = (e.cartes || []).find((x) => x.session && x.session === b.session && x.colonne === "doing" && !x.tacheId);
         if (!c) return json(200, { lie: false });
-        let texte = b.ia === "gpt" ? String(b.texte || "").trim() : "";
-        if (b.ia !== "gpt") {
+        let texte = String(b.texte || "").trim();
+        if (b.ia !== "gpt" && !texte) {
           const tr = path.resolve(String(b.transcript || c.transcript || ""));
           if (!tr.startsWith(path.join(os.homedir(), ".claude/projects") + path.sep)) return json(400, { erreur: "transcript hors de ~/.claude/projects" });
           try {
@@ -1133,6 +1331,16 @@ ${promptCarte(c).slice(0, 1500)}…`;
           notifier({ titre: `Done: ${c.titre}`, pourquoi: c.resultat.split("\n")[0] });
         }
         ecrireEtat(e);
+        if (c.mode === "visible") setTimeout(() => {
+          garderVisibles();
+          suivanteVisible();
+          const e3 = lireEtat(), prets = enfantsPrets(e3, [c]);
+          prets.forEach((i) => deplacer(e3, i, "doing"));
+          if (prets.length) {
+            ecrireEtat(e3);
+            prets.forEach((i) => lancerCarte(i));
+          }
+        }, 4e3);
         return json(200, { lie: true });
       }
       if (req.method === "POST" && req.url === "/api/propositions") {
@@ -1266,7 +1474,7 @@ echo "Sign in to Claude in the browser page that opens, then come back to Astro.
           const b2 = r.teteSeuils || {}, ent = (v, min, max, def) => Number.isFinite(+v) ? Math.min(max, Math.max(min, +v)) : def;
           r.teteSeuils = { nod: ent(b2.nod, 1.5, 25, SEUILS.nod), shake: ent(b2.shake, 3, 40, SEUILS.shake), ...Number.isFinite(+b2.tilt) && Math.abs(+b2.sens) === 1 ? { tilt: ent(b2.tilt, 6, 40, 14), sens: +b2.sens } : {} };
         }
-        if (!OU_LANCER.includes(r.runDans)) r.runDans = "fond";
+        if (!OU_LANCER.includes(r.runDans)) r.runDans = "visible";
         if (!["claude", "gpt"].includes(r.ia)) r.ia = "claude";
         r.parallele = Math.min(5, Math.max(1, Math.round(r.parallele) || 1));
         r.volume = Math.min(1, Math.max(0, +r.volume || 0));
@@ -1304,19 +1512,49 @@ echo "Sign in to Claude in the browser page that opens, then come back to Astro.
           d.plan = String(i.plan || "").slice(0, 2e4);
           d.resume = court(i.plan, 220);
         }
-        if (cleConfiance(d) && confiance.has(cleConfiance(d)) && !CHOIX.includes(outil)) {
+        if (d.origine === "chat" && dossierProtege(outil, i)) {
+          d.dansLeChat = true;
+          d.risque = "Claude Code asks this one itself (protected folder): answer in the chat";
+          d.lien = lienDemande(e, d);
+          const vis = d.session && (e.cartes || []).find((c) => c.mode === "visible" && c.colonne === "doing" && c.session === d.session && visibles.has(c.id));
+          if (vis) {
+            d.relais = vis.id;
+            d.carte = vis.id;
+            d.titre = `${vis.titre} · wants to run ${outil}`;
+            d.risque = "Protected folder: your click is typed into the task's Claude Code chat";
+          }
+        } else if (cleConfiance(d) && confiance.has(cleConfiance(d)) && !CHOIX.includes(outil)) {
           d.statut = "allow";
           d.auto = true;
           d.repondu = d.cree;
         }
         d.pid = Number.isInteger(b.pid) && b.pid > 1 ? b.pid : null;
         d.agent = b.agent ? String(b.agent).slice(0, 60) : null;
+        if (d.dansLeChat) {
+          d.pidChat = Number.isInteger(b.pidChat) && b.pidChat > 1 ? b.pidChat : null;
+          d.pid = null;
+        }
         {
           let n = 0;
           e.demandes = [d, ...e.demandes || []].filter((x) => x.statut === "attente" || n++ < 30);
         }
         ecrireEtat(e);
-        return json(201, { id: d.id, statut: d.statut });
+        return json(201, { id: d.id, statut: d.statut, ...d.dansLeChat ? { dansLeChat: true } : {} });
+      }
+      const dch = req.url.match(/^\/api\/demandes\/([a-f0-9]{12})\/chat$/);
+      if (req.method === "POST" && dch) {
+        const e = lireEtat(), d = (e.demandes || []).find((x) => x.id === dch[1]);
+        const l = d && (d.lien || lienDemande(e, d));
+        if (!l) return json(404, { erreur: "no chat link" });
+        execFile("/usr/bin/open", [versApp(l)], () => {
+        });
+        if (d.statut === "attente") {
+          d.statut = "ailleurs";
+          d.cause = "ouverte dans le chat";
+          d.repondu = (/* @__PURE__ */ new Date()).toISOString();
+          ecrireEtat(e);
+        }
+        return json(200, { ok: true });
       }
       if (req.method === "POST" && req.url === "/api/demandes/resolu") {
         const b = await corpsJson(req);
@@ -1331,7 +1569,7 @@ echo "Sign in to Claude in the browser page that opens, then come back to Astro.
         const e = lireEtat();
         let n = 0;
         const t = (/* @__PURE__ */ new Date()).toISOString();
-        for (const d of e.demandes || []) if (d.statut === "attente" && ids.has(d.id) && !CHOIX.includes(d.outil)) {
+        for (const d of e.demandes || []) if (d.statut === "attente" && ids.has(d.id) && !CHOIX.includes(d.outil) && !d.dansLeChat) {
           d.statut = "allow";
           d.repondu = t;
           n++;
@@ -1375,6 +1613,15 @@ echo "Sign in to Claude in the browser page that opens, then come back to Astro.
         const d = (e.demandes || []).find((x) => x.id === de[1]);
         if (!d) return json(404, { erreur: "introuvable" });
         if (b.par === "tete" && (b.confiance || d.outil === "ExitPlanMode" || (d.outil === "AskUserQuestion" ? b.decision !== "reponse" : !["allow", "deny"].includes(b.decision)))) return json(403, { erreur: "This one needs a click" });
+        if (d.dansLeChat && b.decision !== "passer") {
+          if (!d.relais || !["allow", "deny"].includes(b.decision) || b.par || b.confiance) return json(409, { erreur: "Answer this one in the chat" });
+          if (d.statut !== "attente") return json(200, d);
+          if (!taperDans(d.relais, b.decision === "allow" ? "\r" : "\x1B")) return json(409, { erreur: "The question is no longer on screen: answer it in the chat" });
+          d.statut = b.decision;
+          d.repondu = (/* @__PURE__ */ new Date()).toISOString();
+          ecrireEtat(e);
+          return json(200, d);
+        }
         if (d.statut === "attente" && b.cause === "partie" && (e.demandes || []).some((x) => x.id !== d.id && x.session === d.session && x.empreinte && x.empreinte === d.empreinte && x.statut === "allow" && !x.clos)) return json(409, { erreur: "twin" });
         if (d.statut === "attente") {
           if (b.decision === "passer") d.cause = b.cause === "partie" ? "déjà lancée dans Claude" : "passée";
@@ -1492,6 +1739,11 @@ echo "Sign in to Claude in the browser page that opens, then come back to Astro.
       const ou = req.url.match(/^\/api\/cartes\/([a-f0-9]{12})\/ouvrir$/);
       if (req.method === "POST" && ou) {
         const e = lireEtat(), c = (e.cartes || []).find((x) => x.id === ou[1]);
+        if (c && c.mode === "visible" && c.lienRc && (c.colonne === "doing" || c.pidVisible)) {
+          execFile("/usr/bin/open", [versApp(c.lienRc)], () => {
+          });
+          return json(200, { ok: true });
+        }
         if (c && c.colonne === "doing") {
           c.ouvrirQuandFini = true;
           ecrireEtat(e);
@@ -1612,6 +1864,7 @@ echo "Sign in to Claude in the browser page that opens, then come back to Astro.
         if (ca[2]) {
           const e2 = lireEtat();
           const c2 = (e2.cartes || []).find((x) => x.id === ca[1]);
+          if (c2?.mode === "visible") tuerVisible(c2.id, c2.pidVisible);
           if (c2?.copie) try {
             jeterCopie(c2.copie);
           } catch {
@@ -1648,6 +1901,11 @@ Feedback on a first version: ${k.retour}`;
         const c = e.cartes.find((x) => x.id === ca[1]);
         const aArreter = b.colonne !== "doing" && c.tacheId ? c.tacheId : null;
         if (aArreter) c.tacheId = null;
+        if (b.colonne !== "doing" && c.mode === "visible") {
+          tuerVisible(c.id, c.pidVisible);
+          c.fileVisible = null;
+          c.mode = null;
+        }
         if (b.colonne === "archive" && c.session) {
           for (let i = chatsFinis.length - 1; i >= 0; i--) if (chatsFinis[i].session === c.session) chatsFinis.splice(i, 1);
         }
