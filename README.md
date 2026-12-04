@@ -116,7 +116,7 @@ Optional. Install the [ChatGPT app](https://chatgpt.com/download) and sign in, t
 
 ## Private by design
 
-Astro is a small server on `127.0.0.1` and a native window. No account and no telemetry. Every 6 hours it reads one small file on this page to see if there is a new version (you can turn that off in Settings). Your reminders are read on your Mac; they go to Claude or GPT, whichever you picked, when you run a task, or when you press Propose my day. Astro ticks a reminder when you mark its task as done, and never deletes one.
+Astro is a small server on `127.0.0.1` and a native window. No account and no telemetry. Every hour it reads one small file on this page to see if there is a new version (you can turn that off in Settings). Your reminders are read on your Mac; they go to Claude or GPT, whichever you picked, when you run a task, or when you press Propose my day. Astro ticks a reminder when you mark its task as done, and never deletes one.
 
 ## FAQ
 

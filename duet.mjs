@@ -884,7 +884,7 @@ ${texte.slice(0, 1500)}…`;
     for (const [k, c] of chats) if (Date.now() - c.maj > (c.attend ? 60 : 10) * 6e4) chats.delete(k);
     return [...chats.values()].sort((a, b) => b.maj - a.maj);
   };
-  const locale = versionLocale(ICI), maj = locale ? { statut: "inconnu", version: locale.version } : { statut: "dev" };
+  const locale = versionLocale(ICI), maj = locale ? { statut: "inconnu", version: locale.version } : { statut: "dev", version: versionLocale(path.join(ICI, "public"))?.version || null };
   const verifierMaj = async () => {
     if (!locale || DEMO || ["telecharge", "installe"].includes(maj.statut)) return maj;
     try {
@@ -901,7 +901,7 @@ ${texte.slice(0, 1500)}…`;
   };
   if (locale && !DEMO) {
     setTimeout(majSiVoulu, 2e4);
-    setInterval(majSiVoulu, 6 * 36e5);
+    setInterval(majSiVoulu, 36e5);
   }
   const mettreAJour = async () => {
     if (!locale || DEMO) return { code: 409, erreur: "This copy of Astro updates from its project folder" };

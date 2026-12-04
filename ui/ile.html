@@ -16003,13 +16003,13 @@ document.addEventListener("click", (e) => {
   }
 });
 $("v-reglages").addEventListener("scroll", (e) => e.currentTarget.classList.toggle("defile", e.currentTarget.scrollTop > 4), { passive: true });
-const TEXTE_MAJ = (m) => m.statut === "dev" ? "Development copy: it follows the project folder" : m.erreur && m.statut !== "ajour" ? m.erreur : m.statut === "disponible" ? `Version ${m.disponible} is ready. You have ${m.version}${m.notes?.length ? `. New: ${m.notes.join(", ")}` : ""}` : m.statut === "telecharge" ? `Downloading version ${m.disponible}` : m.statut === "installe" ? "Installing. Astro comes back by itself in about a minute" : m.statut === "ajour" ? `Astro is up to date (version ${m.version})` : `Version ${m.version || ""}`;
+const TEXTE_MAJ = (m) => m.statut === "dev" ? `This Mac runs Astro from its project folder, so it already has the latest code${m.version ? ` (version ${m.version})` : ""}. Installed copies get Update now` : m.erreur && m.statut !== "ajour" ? m.erreur : m.statut === "disponible" ? `Version ${m.disponible} is ready. You have ${m.version}${m.notes?.length ? `. New: ${m.notes.join(", ")}` : ""}` : m.statut === "telecharge" ? `Downloading version ${m.disponible}` : m.statut === "installe" ? "Installing. Astro comes back by itself in about a minute" : m.statut === "ajour" ? `Astro is up to date (version ${m.version})` : `Version ${m.version || ""}`;
 function ligneMaj() {
   const m = etat.maj;
   if (!m) return "";
   const occupe = ["telecharge", "installe"].includes(m.statut);
   return `<section class="lignes"><div class="ligne-r" id="ligneMaj"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/></svg></span><div><b>${m.statut === "disponible" ? '<i class="pt bleu"></i>' : ""}Updates</b><span id="majTexte">${esc(TEXTE_MAJ(m))}</span></div>${m.statut === "dev" ? "" : occupe ? '<span class="maj-tourne" aria-label="Updating"></span>' : m.statut === "disponible" ? '<button class="btn vert" data-maj="installer">Update now</button>' : '<button class="btn gris" data-maj="verifier">Check now</button>'}</div>
-    ${m.statut === "dev" ? "" : `<button class="ligne-r" data-bascule="majAuto"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10 21h4"/></svg></span><div><b>Tell me about new versions</b><span>Astro looks at its GitHub page every 6 hours. Nothing installs without your click</span></div><span class="interrupteur ${reg.majAuto !== false ? "on" : ""}" aria-hidden="true"><i></i></span></button>`}</section>`;
+    ${m.statut === "dev" ? "" : `<button class="ligne-r" data-bascule="majAuto"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10 21h4"/></svg></span><div><b>Tell me about new versions</b><span>Astro looks at its GitHub page every hour. Nothing installs without your click</span></div><span class="interrupteur ${reg.majAuto !== false ? "on" : ""}" aria-hidden="true"><i></i></span></button>`}</section>`;
 }
 let majCle = "";
 function suivreMaj() {

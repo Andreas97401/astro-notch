@@ -1,5 +1,5 @@
 {
-  "version": "0.5.7",
+  "version": "0.5.8",
   "depot": "Andreas97401/astro-notch",
-  "notes": ["Claude tasks start on their own in a Claude Code chat you can watch in the app, on the web and on your phone", "Protected folders (.claude, .git): Allow and Deny from the notch work for Astro's tasks", "Open the chat takes you straight to the Claude app"]
+  "notes": ["Astro now looks for new versions every hour instead of every 6 hours"]
 }
