@@ -1,5 +1,5 @@
 {
-  "version": "0.5.9",
+  "version": "0.6.0",
   "depot": "Andreas97401/astro-notch",
-  "notes": ["Tasks started by Astro no longer wait for you on safe steps", "A question left waiting in a task's chat comes back to the notch"]
+  "notes": ["Dragging an item out of the Shelf works again", "The \"In your Shelf\" message no longer shows through the cards"]
 }

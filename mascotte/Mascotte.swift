@@ -91,6 +91,7 @@ final class Couche: NSObject, WKScriptMessageHandler, WKNavigationDelegate, NSWi
     var dernierRegard: TimeInterval = 0
     var surMessage: ((Couche, [String: Any]) -> Void)?
     var surPerteFocus: (() -> Void)?
+    var dernierClic: NSEvent?
 
     init(cadre: NSRect, chemin: String, niveau: NSWindow.Level) {
         self.chemin = chemin
@@ -118,6 +119,7 @@ final class Couche: NSObject, WKScriptMessageHandler, WKNavigationDelegate, NSWi
         fenetre.ignoresMouseEvents = true
         fenetre.acceptsMouseMovedEvents = true
         fenetre.orderFrontRegardless()
+        NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged]) { [weak self] e in if let self, e.window === self.fenetre { self.dernierClic = e }; return e }
     }
 
     func charger() { zones = []; fenetre.ignoresMouseEvents = true; web.load(URLRequest(url: URL(string: "\(BASE)\(chemin)")!)) }
@@ -163,7 +165,10 @@ final class Couche: NSObject, WKScriptMessageHandler, WKNavigationDelegate, NSWi
     }
 
     func tirer(_ o: [String: Any]) {
-        guard let ev = NSApp.currentEvent, [.leftMouseDragged, .leftMouseDown].contains(ev.type) else { return }
+
+        var ev = NSApp.currentEvent.flatMap { [.leftMouseDragged, .leftMouseDown].contains($0.type) && $0.window === fenetre ? $0 : nil }
+        if ev == nil, NSEvent.pressedMouseButtons & 1 == 1 { ev = dernierClic }
+        guard let ev else { print("shelf: glisser ignoré (bouton relâché)"); fflush(stdout); return }
         var objet: NSPasteboardWriting?, icone: NSImage?
         if let c = o["chemin"] as? String, FileManager.default.fileExists(atPath: c) {
             objet = NSURL(fileURLWithPath: c); icone = (o["sorte"] as? String) == "image" ? NSImage(contentsOfFile: c) : nil
