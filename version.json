@@ -1,5 +1,5 @@
 {
-  "version": "0.5.8",
+  "version": "0.5.9",
   "depot": "Andreas97401/astro-notch",
-  "notes": ["Astro now looks for new versions every hour instead of every 6 hours"]
+  "notes": ["Tasks started by Astro no longer wait for you on safe steps", "A question left waiting in a task's chat comes back to the notch"]
 }

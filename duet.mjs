@@ -979,6 +979,18 @@ ${texte.slice(0, 1500)}…`;
     }).map((d) => d.id));
     if (mortes.size) patcher((e) => {
       for (const d of e.demandes || []) if (mortes.has(d.id) && d.statut === "attente") {
+        const vis = !d.dansLeChat && d.session && (e.cartes || []).find((c) => c.mode === "visible" && c.colonne === "doing" && c.session === d.session && visibles.has(c.id));
+        if (vis && !CHOIX.includes(d.outil) && questionAffichee(vis.id)) {
+          d.dansLeChat = true;
+          d.relais = vis.id;
+          d.carte = vis.id;
+          d.pid = null;
+          d.pidChat = vis.pidVisible || null;
+          d.titre = `${vis.titre} · wants to run ${d.outil}`;
+          d.cree = (/* @__PURE__ */ new Date()).toISOString();
+          d.relaisCrochet = true;
+          continue;
+        }
         d.statut = "ailleurs";
         d.cause = "crochet arrêté";
         d.repondu = (/* @__PURE__ */ new Date()).toISOString();
@@ -1527,6 +1539,19 @@ echo "Sign in to Claude in the browser page that opens, then come back to Astro.
           d.statut = "allow";
           d.auto = true;
           d.repondu = d.cree;
+        }
+        if (d.statut === "attente" && !d.dansLeChat && !CHOIX.includes(outil)) {
+          const tache = carte || d.session && (e.cartes || []).find((c) => c.colonne === "doing" && c.session === d.session);
+          if (tache) {
+            d.carte = tache.id;
+            d.titre = `${tache.titre} · wants to run ${outil}`;
+            if (!d.risque) {
+              d.statut = "allow";
+              d.auto = true;
+              d.cause = "tâche Astro, sans risque";
+              d.repondu = d.cree;
+            }
+          }
         }
         d.pid = Number.isInteger(b.pid) && b.pid > 1 ? b.pid : null;
         d.agent = b.agent ? String(b.agent).slice(0, 60) : null;
