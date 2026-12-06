@@ -9,6 +9,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-14%20or%20later-5B9BF8?logo=apple&logoColor=white" alt="macOS 14 or later">
+  <img src="https://img.shields.io/badge/Windows-preview-0A84FF?logo=windows&logoColor=white" alt="Windows preview">
   <img src="https://img.shields.io/badge/runs%20with-Claude%20Code-5B9BF8" alt="Runs with Claude Code">
   <img src="https://img.shields.io/badge/and%20with-GPT-8F7FD6" alt="And with GPT">
   <img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="MIT license">
@@ -83,6 +84,10 @@ What you last played, with its cover. Pause, skip 15 seconds or jump anywhere. S
 
 ## Install
 
+Two ways in: [Mac](#mac) or [Windows (preview)](#windows-preview).
+
+### Mac
+
 Astro is built on your Mac, from this code.
 
 1. Install [Node.js](https://nodejs.org) and Apple's command line tools (`xcode-select --install`).
@@ -104,7 +109,7 @@ On the first launch Astro checks your Mac, shows what is missing with a button t
 
 You do not need to create a project, a folder or an environment: tasks work in `~/Astro`, which Astro creates. You do need a Claude plan that includes Claude Code, or an API key.
 
-### Add GPT
+#### Add GPT
 
 Optional. Install the [ChatGPT app](https://chatgpt.com/download) and sign in, then open Settings in Astro. Tasks work right away. For the requests of your GPT chats, press **Connect**, then **Approve**: GPT opens and asks you, once, to trust Astro's hooks. Astro cannot approve them for you.
 
@@ -113,6 +118,19 @@ Optional. Install the [ChatGPT app](https://chatgpt.com/download) and sign in, t
 | <kbd>⌃⌥D</kbd> | Open or close Astro |
 | <kbd>⏎</kbd> / <kbd>⌘⏎</kbd> | Send / keep for later |
 | <kbd>⌃⌥Y</kbd> / <kbd>⌃⌥N</kbd> | Allow / Deny the request on screen |
+
+### Windows (preview)
+
+> **Preview.** Requests (Allow / Deny), questions, the chats that are working, the end-of-chat note and background tasks. Not yet on Windows: Apple Reminders, music, head gestures, and tasks that open in a visible Claude Code chat.
+
+<p><a href="https://github.com/Andreas97401/astro-notch/releases/latest/download/Astro-Windows.zip"><img src="https://img.shields.io/badge/Download-Astro%20for%20Windows-5B9BF8?style=for-the-badge&logo=windows&logoColor=white" alt="Download Astro for Windows"></a></p>
+
+1. Windows 10 or 11, with [Node.js](https://nodejs.org) 20 or later.
+2. Download [Astro-Windows.zip](https://github.com/Andreas97401/astro-notch/releases/latest/download/Astro-Windows.zip), right-click it, then **Extract All**. Electron is included.
+3. Double-click `install.cmd`. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway** (the scripts are not signed).
+4. Restart any Claude Code chat that was already open. Hover the bar at the top of your screen to open Astro.
+
+No Claude Code yet? Run a task and Astro offers to install it, or to open the task in the Claude app instead. Astro updates itself on Windows. Details, shortcuts and uninstall: [windows/README.md](windows/README.md).
 
 ## Private by design
 
@@ -138,7 +156,7 @@ Astro is a small server on `127.0.0.1` and a native window. No account and no te
 
 **Uninstall?** `zsh uninstall.sh` in the same folder. It removes Astro and its hooks from Claude Code and GPT, and leaves your `~/Astro` folder.
 
-**Windows?** There is an early preview without Reminders. Want it? [Open an issue](https://github.com/Andreas97401/astro-notch/issues/new?title=Windows) and tell us how you would use it.
+**Windows?** A preview is out: see [Windows (preview)](#windows-preview). Something wrong? Double-click `diagnostic.cmd` and [open an issue](https://github.com/Andreas97401/astro-notch/issues/new?title=Windows) with the file it writes on your Desktop.
 
 ## License
 

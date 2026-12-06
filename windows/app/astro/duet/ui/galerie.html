@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galerie Duet</title>
+
+<style>@font-face {
+  font-family: Poppins;
+  src: url(/polices/Poppins-Regular.ttf);
+  font-weight: 400;
+}
+@font-face {
+  font-family: Poppins;
+  src: url(/polices/Poppins-Medium.ttf);
+  font-weight: 500;
+}
+@font-face {
+  font-family: Poppins;
+  src: url(/polices/Poppins-SemiBold.ttf);
+  font-weight: 600;
+}
+:root {
+  --fond: #0d0e12;
+  --carte: #17181d;
+  --trait: rgba(255,255,255,.08);
+  --txt: #f2f2f4;
+  --sub: #9a9ba3;
+  --vert: #30D158;
+  --orange: #FF9F0A;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+body {
+  background: var(--fond);
+  color: var(--txt);
+  font:
+    400 14px/1.45 Poppins,
+    system-ui,
+    sans-serif;
+  padding: 28px 16px 80px;
+}
+main {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 26px;
+}
+h1 {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+header p {
+  color: var(--sub);
+  max-width: 620px;
+  margin-top: 6px;
+}
+.outils {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pilule {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font: 500 13px Poppins, system-ui;
+  color: var(--txt);
+  background: rgba(255, 255, 255, .07);
+  cursor: pointer;
+  transition: background .2s, transform .15s;
+}
+.pilule:hover {
+  background: rgba(255, 255, 255, .12);
+}
+.pilule:active {
+  transform: scale(.96);
+}
+.pilule.on {
+  background: var(--txt);
+  color: #111;
+}
+h2 {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 34px 0 4px;
+}
+h2 + p {
+  color: var(--sub);
+  margin-bottom: 14px;
+}
+.grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 14px;
+}
+.tuile {
+  background: var(--carte);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--trait);
+  transition: box-shadow .25s, transform .25s;
+}
+.tuile.garde {
+  box-shadow: inset 0 0 0 2px var(--vert), 0 0 30px -12px var(--vert);
+}
+.scene {
+  position: relative;
+  height: 190px;
+  cursor: pointer;
+  background:
+    radial-gradient(
+      120% 90% at 30% 110%,
+      #2a3350 0,
+      transparent 60%),
+    radial-gradient(
+      90% 80% at 85% 100%,
+      #3b2a46 0,
+      transparent 60%),
+    #14161d;
+}
+.scene .menus {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 32px;
+  background: rgba(20, 20, 26, .55);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(255, 255, 255, .04);
+}
+.scene .menus i {
+  position: absolute;
+  top: 12px;
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, .18);
+}
+.scene .encoche {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 180px;
+  height: 32px;
+  margin-left: -90px;
+  background: #000;
+  border-radius: 0 0 16px 16px;
+  z-index: 2;
+}
+.scene iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.scene iframe.dessus {
+  z-index: 3;
+}
+.pied {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px 14px;
+}
+.pied div {
+  flex: 1;
+  min-width: 0;
+}
+.pied b {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+}
+.pied span {
+  display: block;
+  color: var(--sub);
+  font-size: 12px;
+}
+.mini {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 11px;
+  font: 500 12px Poppins, system-ui;
+  color: var(--txt);
+  background: rgba(255, 255, 255, .07);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mini:hover {
+  background: rgba(255, 255, 255, .13);
+}
+.mini.garder.on {
+  background: var(--vert);
+  color: #04210c;
+}
+.sons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 12px;
+}
+.moment {
+  background: var(--carte);
+  border-radius: 20px;
+  padding: 14px;
+  box-shadow: inset 0 0 0 1px var(--trait);
+}
+.moment h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.moment p {
+  color: var(--sub);
+  font-size: 12px;
+  margin: 2px 0 10px;
+}
+.choix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.son {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 12px 6px 6px;
+  font: 500 12px Poppins, system-ui;
+  color: var(--txt);
+  background: rgba(255, 255, 255, .06);
+  cursor: pointer;
+  transition: background .2s;
+}
+.son i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .12);
+  display: grid;
+  place-items: center;
+}
+.son i::before {
+  content: "";
+  border-left: 7px solid currentColor;
+  border-top: 4.5px solid transparent;
+  border-bottom: 4.5px solid transparent;
+  margin-left: 2px;
+}
+.son.joue i {
+  background: #64D2FF;
+  color: #04202b;
+}
+.son.on {
+  background: rgba(48, 209, 88, .18);
+  box-shadow: inset 0 0 0 1.5px var(--vert);
+}
+.son small {
+  color: var(--sub);
+  font-weight: 400;
+}
+.bilan {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  background: rgba(30, 31, 38, .92);
+  backdrop-filter: blur(14px);
+  border-radius: 999px;
+  padding: 10px 18px;
+  box-shadow: 0 10px 40px -10px #000, inset 0 0 0 1px var(--trait);
+  font-size: 13px;
+  max-width: calc(100% - 32px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bilan b {
+  color: var(--vert);
+  font-weight: 600;
+}
+@media (max-width: 420px) {
+  .grille,
+  .sons {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Effets et sons de Duet</h1>
+      <p>Clique une vignette pour la rejouer, « Sur mon écran » la joue sous ta vraie encoche. Coche ce que tu gardes : Claude le fige ensuite dans Duet, personne d'autre ne pourra le changer.</p></div>
+    <div class="outils"><button class="pilule on" data-couleur="#30D158">Tâche finie</button><button class="pilule" data-couleur="#FF9F0A">Demande d'accord</button><button class="pilule" id="boucle">Rejouer en boucle</button></div>
+  </header>
+  <div id="effets"></div>
+  <h2>Sons, moment par moment</h2>
+  <p>Écoute les propositions, coche celle que tu gardes pour chaque moment. La première est celle d'aujourd'hui.</p>
+  <div class="sons" id="sons"></div>
+  <h2>Tous les sons</h2><p>Pour écouter le reste de la bibliothèque.</p>
+  <div class="choix" id="tous"></div>
+</main>
+<div class="bilan" id="bilan">Rien de coché pour l'instant</div>
+<script>const FAMILLES = [
+  ["Ring", "La famille que tu aimes : un anneau qui part de l'encoche.", [
+    ["anneau", "Ring", "Un anneau net qui s'élargit (l'actuel)"],
+    ["anneau-double", "Double ring", "Deux anneaux à 0,2 s d'écart, vert puis bleu"],
+    ["anneau-prisme", "Prism ring", "Un anneau fin arc-en-ciel qui tourne en grandissant"],
+    ["anneau-sonar", "Sonar", "Trois ondes fines, comme un sonar"],
+    ["contour", "Notch outline", "Le contour de l'encoche qui s'agrandit"]
+  ]],
+  ["Sparks", "Des éclats qui jaillissent de l'encoche.", [
+    ["etincelles", "Sparks", "Éclats colorés en gerbe (l'actuel)"],
+    ["cometes", "Comets", "Traits lumineux avec une traîne, en éventail"],
+    ["etoiles", "Twinkle", "Petites étoiles qui scintillent sous l'encoche"],
+    ["or", "Gold dust", "Poussière dorée qui jaillit puis retombe"]
+  ]],
+  ["Sweep", "Une lumière qui court sur la barre des menus.", [
+    ["balayage", "Sweep", "Une bande de lumière de gauche à droite (l'actuel)"],
+    ["balayage-centre", "Split sweep", "Deux lumières qui partent de l'encoche vers les bords"],
+    ["fil", "Light thread", "Un filet fin court sous la barre, puis s'allume en entier"],
+    ["balayage-arc", "Rainbow sweep", "Une bande arc-en-ciel plus large"],
+    ["balayage-paillettes", "Glitter sweep", "Le balayage laisse des paillettes derrière lui"]
+  ]],
+  ["Mélanges", "Tes trois favoris combinés.", [
+    ["anneau-etincelles", "Ring + Sparks", "L'anneau et la gerbe ensemble (provisoire dans Duet)"],
+    ["centre-anneau", "Split sweep + Ring", "Les lumières partent vers les bords, l'anneau suit"],
+    ["contour-etoiles", "Outline + Twinkle", "Le contour s'agrandit, les étoiles scintillent"],
+    ["fil-cometes", "Thread + Comets", "Le filet court, les comètes jaillissent"]
+  ]]
+];
+const MOMENTS = [
+  ["fini", "Tâche finie", "Une carte arrive dans Review", ["succes", "respondfuturistic1", "permission2noteboo", "dictation-end"]],
+  ["demande", "Demande d'accord", "Claude attend ton Allow", ["permission", "permissiongamealert", "weardpermission", "permission2noteboo"]],
+  ["accorde", "Accordé", "Tu cliques Allow", ["respondfuturistic1", "succes", "respondfuturistic2", "runningmisterygame"]],
+  ["refuse", "Refusé", "Tu cliques Deny", ["permissionshortwarning", "weard2permission", "hud-cran-down-03"]],
+  ["lance", "Tâche lancée", "Une carte part dans Running", ["runningtap", "runningspaceship", "dictation-begin", "running"]],
+  ["ouvre", "L'île s'ouvre", "Survol ou clic sur l'encoche", ["hud-cran-up-03", "dictation-begin", "respondfuturistic2"]],
+  ["ferme", "L'île se ferme", "La souris s'en va", ["hud-cran-down-03", "dictation-end", "hud-cran-release-03"]],
+  ["clic", "Clic", "Onglets, boutons", ["hud-cran-release-03", "runningtap", "aucun"]],
+  ["copie", "Copié", "Résultat copié", ["respondfuturistic2", "hud-cran-release-03", "runningtap"]]
+];
+const NOMS = { aucun: "Aucun", "hud-cran-up-03": "Cran haut", "hud-cran-down-03": "Cran bas", "hud-cran-release-03": "Tic doux", runningtap: "Tap", running: "Boucle de travail", runningspaceship: "Vaisseau", runningmisterygame: "Mystère", succes: "Carillon", respondfuturistic1: "Futuriste 1", respondfuturistic2: "Futuriste 2", permission: "Alerte", permission2noteboo: "Deux notes", permissiongamealert: "Alerte jeu", weardpermission: "Bizarre 1", weard2permission: "Bizarre 2", permissionshortwarning: "Avertissement court", "dictation-begin": "Début", "dictation-end": "Fin" };
+const TOUS = Object.keys(NOMS).filter((x) => x !== "aucun");
+const $ = (id) => document.getElementById(id);
+const api = (u, corps) => fetch(u, { method: corps ? "POST" : "GET", headers: { "content-type": "application/json", "x-duet": "1" }, body: corps ? JSON.stringify(corps) : void 0 }).then((r) => r.json());
+let couleur = "#30D158", choix = { effets: [], sons: {} }, enBoucle = false;
+const barres = '<i style="left:14px;width:16px"></i><i style="left:40px;width:44px"></i><i style="left:94px;width:34px"></i><i style="right:14px;width:60px"></i><i style="right:86px;width:22px"></i>';
+$("effets").innerHTML = FAMILLES.map(([nom, desc, liste]) => `<h2>${nom}</h2><p>${desc}</p><div class="grille">${liste.map(([k, n, d]) => `
+  <div class="tuile" data-tuile="${k}"><div class="scene" data-jouer="${k}"><div class="menus">${barres}</div><div class="encoche"></div><iframe src="/effets?demo=${k}" ${/balayage|fil|centre/.test(k) ? 'class="dessus"' : ""}></iframe></div>
+  <div class="pied"><div><b>${n}</b><span>${d}</span></div><button class="mini" data-ecran="${k}">Sur mon écran</button><button class="mini garder" data-garder="${k}">Je garde</button></div></div>`).join("")}</div>`).join("");
+const lecteur = {};
+function ecouter(nom, bouton) {
+  if (nom === "aucun") return;
+  const a = lecteur[nom] || (lecteur[nom] = new Audio(`/sons/${nom}.wav`));
+  a.volume = 0.5;
+  a.currentTime = 0;
+  a.play().catch(() => {
+  });
+  if (bouton) {
+    bouton.classList.add("joue");
+    setTimeout(() => bouton.classList.remove("joue"), 700);
+  }
+}
+function rendreSons() {
+  $("sons").innerHTML = MOMENTS.map(([k, n, d, liste]) => `<div class="moment"><h3>${n}</h3><p>${d}</p><div class="choix">${liste.map((s, i) => `<button class="son ${(choix.sons[k] || "") === s ? "on" : ""}" data-moment="${k}" data-son="${s}"><i></i>${NOMS[s]}${i === 0 ? " <small>actuel</small>" : ""}</button>`).join("")}</div></div>`).join("");
+  $("tous").innerHTML = TOUS.map((s) => `<button class="son" data-son="${s}"><i></i>${NOMS[s]}</button>`).join("");
+}
+function rendreChoix() {
+  document.querySelectorAll("[data-tuile]").forEach((t) => t.classList.toggle("garde", choix.effets.includes(t.dataset.tuile)));
+  document.querySelectorAll("[data-garder]").forEach((b) => {
+    const on = choix.effets.includes(b.dataset.garder);
+    b.classList.toggle("on", on);
+    b.textContent = on ? "Gardé" : "Je garde";
+  });
+  const nomEffet = (k) => FAMILLES.flatMap((f) => f[2]).find((x) => x[0] === k)?.[1] || k;
+  const ns = Object.keys(choix.sons).length;
+  $("bilan").innerHTML = choix.effets.length || ns ? `Gardés : <b>${choix.effets.map(nomEffet).join(", ") || "aucun effet"}</b> · ${ns} son${ns > 1 ? "s" : ""} sur ${MOMENTS.length}` : "Rien de coché pour l'instant";
+}
+const sauver = () => api("/api/galerie", choix).catch(() => {
+});
+function jouer(k) {
+  const f = document.querySelector(`[data-tuile="${k}"] iframe`);
+  try {
+    f.contentWindow.impact(couleur, k);
+  } catch {
+  }
+}
+document.addEventListener("click", (e) => {
+  const j = e.target.closest("[data-jouer]");
+  if (j) return jouer(j.dataset.jouer);
+  const ec = e.target.closest("[data-ecran]");
+  if (ec) {
+    api("/api/apercu", { effet: ec.dataset.ecran });
+    jouer(ec.dataset.ecran);
+    return;
+  }
+  const g = e.target.closest("[data-garder]");
+  if (g) {
+    const k = g.dataset.garder;
+    choix.effets = choix.effets.includes(k) ? choix.effets.filter((x) => x !== k) : [...choix.effets, k];
+    rendreChoix();
+    sauver();
+    return;
+  }
+  const s = e.target.closest("[data-son]");
+  if (s) {
+    ecouter(s.dataset.son, s);
+    const m = s.dataset.moment;
+    if (m) {
+      choix.sons[m] = s.dataset.son;
+      rendreSons();
+      rendreChoix();
+      sauver();
+    }
+    return;
+  }
+  const c = e.target.closest("[data-couleur]");
+  if (c) {
+    couleur = c.dataset.couleur;
+    document.querySelectorAll("[data-couleur]").forEach((b) => b.classList.toggle("on", b === c));
+    document.querySelectorAll("[data-tuile]").forEach((t, i) => setTimeout(() => jouer(t.dataset.tuile), i * 90));
+    return;
+  }
+  if (e.target.id === "boucle") {
+    enBoucle = !enBoucle;
+    e.target.classList.toggle("on", enBoucle);
+  }
+});
+const vues = /* @__PURE__ */ new Set();
+const obs = new IntersectionObserver((es) => es.forEach((x) => {
+  const k = x.target.dataset.tuile;
+  if (x.isIntersecting) {
+    if (!vues.has(k)) setTimeout(() => jouer(k), 700);
+    vues.add(k);
+  } else vues.delete(k);
+}), { threshold: 0.5 });
+document.querySelectorAll("[data-tuile]").forEach((t) => obs.observe(t));
+setInterval(() => {
+  if (!enBoucle) return;
+  [...vues].forEach((k, i) => setTimeout(() => jouer(k), i * 120));
+}, 3e3);
+rendreSons();
+api("/api/galerie").then((r) => {
+  if (r && r.effets) choix = { effets: r.effets, sons: r.sons || {} };
+  rendreSons();
+  rendreChoix();
+}).catch(rendreChoix);
+</script>
+</body>
+</html>

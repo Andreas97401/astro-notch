@@ -83,6 +83,14 @@ Bloc 'Journal / log (60 dernieres lignes / last lines)' {
   if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 60 | ForEach-Object { Ligne $_ } } else { Ligne "absent ($log)" }
 }
 
+Bloc 'Bande ou voile en haut de l ecran / band or veil' {
+  Ligne 'Test : clic droit sur l icone Astro (zone de notification) > Test: red background for 10 seconds.'
+  Ligne 'La bande est dans le rouge = fenetre Astro. Elle reste hors du rouge = autre programme. Relancer ce diagnostic apres le test : tailles dans le journal ci-dessus.'
+  Ligne 'Test: right-click the Astro tray icon > Test: red background for 10 seconds. Band inside the red = Astro window. Band outside = another program.'
+  $c = Join-Path $dest 'config.json'; $g = $null; try { $g = (Get-Content -LiteralPath $c -Raw | ConvertFrom-Json).sansGpu } catch {}
+  Ligne "Acceleration materielle coupee / GPU off: $([bool]$g)"
+}
+
 $sortie = Join-Path ([Environment]::GetFolderPath('Desktop')) 'astro-diagnostic.txt'
 try { $L | Set-Content -LiteralPath $sortie -Encoding UTF8 } catch { $sortie = Join-Path $env:TEMP 'astro-diagnostic.txt'; $L | Set-Content -LiteralPath $sortie -Encoding UTF8 }
 Write-Host "Rapport ecrit / report written: $sortie" -ForegroundColor Green

@@ -111,7 +111,7 @@ Double-click `diagnostic.cmd`. It changes nothing and writes `astro-diagnostic.t
 
 ## Status
 
-This is an early **Windows preview**. Not there yet: music controls and the notch light effects. Feedback is very welcome.
+This is an early **Windows preview**. Not there yet: Apple Reminders, music controls, head gestures and the notch light effects. Feedback is very welcome.
 
 ## License
 

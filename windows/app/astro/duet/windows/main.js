@@ -161,6 +161,7 @@ function fenetre(cadre, cliquable) {
   w.setAlwaysOnTop(true, niveau);
   w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   for (const ev of ["blur", "show", "restore", "focus"]) w.on(ev, () => devant());
+  if (process.platform === "win32") effacerBarreFantome(w);
   w.on("always-on-top-changed", (_e, oui) => {
     if (!oui) devant();
   });
@@ -186,6 +187,48 @@ function fenetre(cadre, cliquable) {
     if (niveau2 >= 2) log("page:", message);
   });
   return w;
+}
+function effacerBarreFantome(w) {
+  const nettoyer = () => {
+    if (w.isDestroyed() || fondRouge) return;
+    w.setBackgroundColor("#00000000");
+    w.webContents.invalidate();
+  };
+  let t1 = null, t2 = null, attente = null, dernier = 0;
+  const programmer = () => {
+    dernier = Date.now();
+    clearTimeout(t1);
+    clearTimeout(t2);
+    t1 = setTimeout(nettoyer, 30);
+    t2 = setTimeout(nettoyer, 250);
+  };
+  for (const ev of ["blur", "show", "restore", "focus"]) w.on(ev, programmer);
+  for (const m of [134, 133, 12, 794, 798]) w.hookWindowMessage(m, () => {
+    if (attente) return;
+    attente = setTimeout(() => {
+      attente = null;
+      programmer();
+    }, Math.max(0, 200 - (Date.now() - dernier)));
+  });
+  w.on("closed", () => {
+    clearTimeout(t1);
+    clearTimeout(t2);
+    clearTimeout(attente);
+  });
+}
+let fondRouge = false;
+function testRouge() {
+  if (fondRouge) return;
+  fondRouge = true;
+  for (const w of BrowserWindow.getAllWindows()) {
+    log("test rouge : fenêtre", w === ile ? "île" : w === effets ? "effets" : "autre", JSON.stringify(w.getBounds()), "visible", w.isVisible());
+    w.setBackgroundColor("#FFFF0000");
+  }
+  log("écran", JSON.stringify(screen.getPrimaryDisplay().workArea), "échelle", screen.getPrimaryDisplay().scaleFactor);
+  setTimeout(() => {
+    fondRouge = false;
+    repeindre();
+  }, 1e4);
 }
 function devant() {
   for (const [w, niveau] of [[effets, "pop-up-menu"], [ile, "screen-saver"]]) {
@@ -524,6 +567,7 @@ function creerTray() {
       { label: "Open Astro (Ctrl+Alt+D)", click: () => js(ile, "window.basculer && window.basculer(true)") },
       { label: "Check for updates", click: () => verifierMaj(true) },
       { label: "Reload", click: () => recharger() },
+      { label: "Test: red background for 10 seconds", click: () => testRouge() },
       { label: "Fix black or white background (restart without GPU)", click: () => {
         const f = path.join(__dirname, "..", "..", "..", "..", "config.json");
         let c = {};
