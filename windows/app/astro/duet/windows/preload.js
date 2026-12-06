@@ -31,9 +31,16 @@ const MOTS = [
   [/below the notch/g, "below the Astro bar"],
   [/the notch/g, "the Astro bar"],
   [/Notch light/g, "Bar light"],
-  [/Show in Finder/g, "Show in Explorer"]
+  [/Show in Finder/g, "Show in Explorer"],
+  // filet (06/12) : un texte du Mac qui passerait encore (message du serveur, carte ancienne) se lit en mots du PC
+  [/⌘/g, "Ctrl+"],
+  [/\bthis Mac\b/g, "this PC"],
+  [/\byour Mac\b/g, "your PC"],
+  [/from Applications\b/g, "from the Start menu"],
+  [/System Settings/g, "Windows Settings"],
+  [/\bmacOS\b/g, "Windows"]
 ];
-const TEMOIN = /⌃⌥|notch|Notch|Finder/;
+const TEMOIN = /⌃⌥|notch|Notch|Finder|⌘|\bMac\b|Applications|System Settings|macOS/;
 const adapter = (t) => MOTS.reduce((s, [re, par]) => s.replace(re, par), t);
 function revoir(n) {
   if (n.nodeType === 3) {

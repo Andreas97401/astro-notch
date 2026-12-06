@@ -108,7 +108,7 @@ export function questionsDe(i) {
   }));
 }
 const portNormal = 4318 + Math.max(0, (process.getuid?.() ?? 501) - 501), portHooks = process.env.DUET_PORT && +process.env.DUET_PORT !== portNormal ? +process.env.DUET_PORT : null;
-const appClaude = () => ["/Applications/Claude.app", path.join(os.homedir(), "Applications/Claude.app")].some((f) => fs.existsSync(f));
+const appClaude = () => (WIN ? [path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"), "AnthropicClaude")] : ["/Applications/Claude.app", path.join(os.homedir(), "Applications/Claude.app")]).some((f) => fs.existsSync(f));
 export const versApp = (l, app = appClaude()) => app && /^https:\/\/claude\.ai\//.test(String(l || "")) ? String(l).replace(/^https:/, "claude:") : l;
 export async function diagnostic({ claude = trouverClaude(), app = appClaude(), script, executer, reparer = true } = {}) {
   const exe = executer || ((f, a) => new Promise((ok) => execFile(f, a, { timeout: 15e3, env: { ...process.env, CLAUDECODE: "", CLAUDE_CODE_ENTRYPOINT: "" } }, (e, out) => ok({ code: e ? e.killed ? "lent" : e.code ?? 1 : 0, sortie: String(out || "") }))));
@@ -434,7 +434,11 @@ const chatGarde = (session) => {
 };
 function ouvrirChat(session, titre = "") {
   if (WIN) {
-    console.log((/* @__PURE__ */ new Date()).toISOString(), "ouvrir le chat : pas encore sous Windows", session);
+    const c = trouverClaude({ ou: ouClaude });
+    if (!c || !/^[\w-]{8,80}$/.test(String(session || ""))) return;
+    const appel = c.prefixe.length ? "& $env:ASTRO_CLAUDE $env:ASTRO_CLAUDE_JS --resume $env:ASTRO_SESSION" : "& $env:ASTRO_CLAUDE --resume $env:ASTRO_SESSION";
+    spawn("powershell.exe", ["-NoExit", "-ExecutionPolicy", "Bypass", "-Command", `$Host.UI.RawUI.WindowTitle = 'Astro'; ${appel}`], { cwd: RACINE, detached: true, stdio: "ignore", windowsHide: false, env: { ...process.env, ASTRO_CLAUDE: c.cmd, ASTRO_CLAUDE_JS: c.prefixe[0] || "", ASTRO_SESSION: String(session) } }).on("error", () => {
+    }).unref();
     return;
   }
   try {

@@ -9053,6 +9053,9 @@ body:not(.ouvert):not(.peek):not(.banniere) #avMini .poussiere-m i {
 html.win {
   --aile: 70px;
 }
+html.win .bc-mus {
+  display: none !important;
+}
 html.win #avMini {
   padding-left: 8px;
 }
@@ -13099,6 +13102,14 @@ button.groupe-t.plier:hover {
 }
 if (new URLSearchParams(location.search).get("ilot") === "1") document.documentElement.classList.add("ilot");
 if (new URLSearchParams(location.search).get("win") === "1") document.documentElement.classList.add("win");
+const SUR_PC = document.documentElement.classList.contains("win") || !!window.astroWin, MACHINE = SUR_PC ? "PC" : "Mac";
+if (SUR_PC) {
+  const k = document.querySelectorAll(".raccourcis kbd")[1];
+  if (k) k.textContent = "Ctrl+⏎";
+  const a = document.getElementById("ajout"), pr = document.getElementById("propose");
+  if (a) a.title = "Keep it in To do (Ctrl+⏎)";
+  if (pr) pr.title = "Reads your day, then offers tasks it can do for you";
+}
 (function mascotteHD() {
   const g = (id, cx2, cy, r, stops) => `<radialGradient id="${id}" cx="${cx2}" cy="${cy}" r="${r}">${stops.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join("")}</radialGradient>`;
   const peau = (id, c) => g(id, 0.38, 0.3, 0.8, [[0, c[0]], [0.36, c[1]], [0.72, c[2]], [1, c[3]]]);
@@ -13192,7 +13203,7 @@ const avMini = av;
 let etat = { cartes: [], taches: [], messages: [] }, ouvert = false, peek = false, vue = "board", choisie = null;
 let minuteurBan = 0, cartesVues = /* @__PURE__ */ new Set(), ongletActif = "todo", banniere = false, ecartees = /* @__PURE__ */ new Set(), versionVue = null, cacheToday = "", cacheFil = "", repondues = /* @__PURE__ */ new Set(), htmlFiche = null, chatsOuverts = /* @__PURE__ */ new Set(), fermetureAccord = false, fermerApresAccord = false, retour = false, sugAvant = null, modeAccord = false, vusFinis = null, vusErreurs = null, vuesDemandes = /* @__PURE__ */ new Map(), peekAuto = 0;
 const cartes = () => etat.cartes || [];
-const gptLa = () => !!etat.gpt?.installe && etat.gpt.connecte !== false, nomIA = (x) => x?.ia === "gpt" ? "GPT" : "Claude", claudeHors = () => ["absent", "deconnecte"].includes(etat.sonde?.etat), iaVoulue = () => gptLa() && (reg.ia === "gpt" || claudeHors()) ? "gpt" : "claude", iaCarte = (c) => c.ia || (gptLa() && claudeHors() ? "gpt" : "claude"), tagIA = (x) => x?.ia === "gpt" ? '<span class="tag-gpt">GPT</span>' : "", confiante = (c) => (etat.confiance || []).some((x) => x.session === "carte:" + c.id), nomPlan = (p) => p?.total ? `${p.fait} of ${p.total}` : "";
+const gptLa = () => !SUR_PC && !!etat.gpt?.installe && etat.gpt.connecte !== false, nomIA = (x) => x?.ia === "gpt" ? "GPT" : "Claude", claudeHors = () => ["absent", "deconnecte"].includes(etat.sonde?.etat), iaVoulue = () => gptLa() && (reg.ia === "gpt" || claudeHors()) ? "gpt" : "claude", iaCarte = (c) => c.ia || (gptLa() && claudeHors() ? "gpt" : "claude"), tagIA = (x) => x?.ia === "gpt" ? '<span class="tag-gpt">GPT</span>' : "", confiante = (c) => (etat.confiance || []).some((x) => x.session === "carte:" + c.id), nomPlan = (p) => p?.total ? `${p.fait} of ${p.total}` : "";
 const tacheDe = (c) => (etat.taches || []).find((t) => t.id === c.tacheId);
 const demandes = () => [...(etat.demandes || []).filter((d) => d.statut === "attente" && !repondues.has(d.id) && d.id !== demTenue?.id), ...demTenue ? [demTenue] : []].sort((a, b) => String(a.cree).localeCompare(String(b.cree)));
 const travaille = () => cartes().some((c) => c.colonne === "doing" && !(["app", "chat"].includes(c.mode) && !c.session)) || (etat.taches || []).some((t) => /running|queued/.test(t.statut)) || etat.regard?.statut === "looking" || (etat.chats || []).length > 0;
@@ -14329,7 +14340,7 @@ function rendreShelf() {
   const tuile = (x) => `<div class="sh-t ${x.manquant ? "manque" : ""}" data-sh="${x.id}" data-recherche="${esc([x.nom, x.hote, x.sorte].filter(Boolean).join(" "))}" title="${esc(x.nom)}">
     <div class="sh-ap ${x.apercu ? "img" : ""}">${x.apercu ? `<img src="/shelf/${x.id}.png" draggable="false" alt="">` : x.sorte === "texte" ? `<p>${esc(x.texte.slice(0, 160))}</p>` : icoSh(x.sorte)}</div>
     <div class="sh-nom">${esc(x.nom)}</div><div class="sh-sous">${esc(sousSh(x))}</div>
-    <div class="sh-act">${x.postLkd ? `<button data-sh-analyser="${x.id}" title="Analyse the post"><svg viewBox="0 0 24 24"><path d="M12 3.5l1.9 5.2 5.3 1.8-5.3 1.8L12 17.5l-1.9-5.2-5.3-1.8 5.3-1.8z"/></svg></button>` : ""}<button data-sh-copier="${x.id}" title="Copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/></svg></button>${x.sorte !== "texte" ? `<button data-sh-ouvrir="${x.id}" title="Open"><svg viewBox="0 0 24 24"><path d="M9 6h9v9M18 6 7 17"/></svg></button>` : ""}${x.manquant ? `<button data-sh-retrouver="${x.id}" title="Find it on this Mac" class="trouver"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="5.5"/><path d="m15.5 15.5 4 4M9 11h4"/></svg></button>` : ""}${x.origine && x.origineLa || x.chemin && !x.ecrit ? `<button data-sh-reveler="${x.id}" title="Show in Finder"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="5.5"/><path d="m15.5 15.5 4 4"/></svg></button>` : ""}<button data-sh-retirer="${x.id}" title="Remove from Shelf" class="x"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>`;
+    <div class="sh-act">${x.postLkd ? `<button data-sh-analyser="${x.id}" title="Analyse the post"><svg viewBox="0 0 24 24"><path d="M12 3.5l1.9 5.2 5.3 1.8-5.3 1.8L12 17.5l-1.9-5.2-5.3-1.8 5.3-1.8z"/></svg></button>` : ""}<button data-sh-copier="${x.id}" title="Copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/></svg></button>${x.sorte !== "texte" ? `<button data-sh-ouvrir="${x.id}" title="Open"><svg viewBox="0 0 24 24"><path d="M9 6h9v9M18 6 7 17"/></svg></button>` : ""}${x.manquant ? `<button data-sh-retrouver="${x.id}" title="Find it on this ${MACHINE}" class="trouver"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="5.5"/><path d="m15.5 15.5 4 4M9 11h4"/></svg></button>` : ""}${x.origine && x.origineLa || x.chemin && !x.ecrit ? `<button data-sh-reveler="${x.id}" title="Show in Finder"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="5.5"/><path d="m15.5 15.5 4 4"/></svg></button>` : ""}<button data-sh-retirer="${x.id}" title="Remove from Shelf" class="x"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>`;
   const h = items.length ? `<div class="sh-tete"><div><b>Shelf</b><span>${items.length} item${items.length > 1 ? "s" : ""} · drag one out to use it</span></div><input id="shRecherche" type="search" aria-label="Search Shelf" placeholder="Search Shelf"><button class="btn gris" data-sh-vider="1">Clear all</button></div><div class="sh-grille">${items.map(tuile).join("")}</div><p id="shAucun" role="status" hidden>No matching items</p>` : `<div class="sh-vide">${icoSh("dossier").replace("<svg", '<svg class="sh-vide-i"')}<b>Your Shelf is empty</b><span>Drag a file, an image, a link or some text up to the notch. It waits here until you need it.</span></div>`;
   if (v.__h !== h) {
     v.__h = h;
@@ -14407,7 +14418,7 @@ document.addEventListener("click", async (e) => {
       toast("Found it. A copy now lives in your Shelf");
     } else {
       son("erreur");
-      toast(j2.erreur || "Not found on this Mac");
+      toast(j2.erreur || `Not found on this ${MACHINE}`);
     }
     lire(true);
     return;
@@ -14838,7 +14849,7 @@ $("champ").addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || e.isComposing || e.keyCode === 229 || e.shiftKey) return;
   e.preventDefault();
   e.stopPropagation();
-  ajouter(!e.metaKey);
+  ajouter(!(e.metaKey || e.ctrlKey));
 });
 $("form").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -14905,14 +14916,14 @@ document.addEventListener("keydown", (e) => {
     document.querySelector(`[data-retour="${e.target.dataset.retourChamp}"]`)?.click();
     return;
   }
-  if (e.metaKey && e.key === "Enter") {
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
     e.preventDefault();
     const t = e.target;
     if (t.classList?.contains("plan-retour")) document.querySelector(`[data-replan="${t.dataset.plan}"]`)?.click();
     else if (t.classList?.contains("q-autre")) document.querySelector(`[data-repondre="${t.dataset.q}"]`)?.click();
     else if (t.dataset?.retourChamp) document.querySelector(`[data-retour="${t.dataset.retourChamp}"]`)?.click();
   }
-  if (e.metaKey && e.key === "c" && !getSelection().toString() && !/INPUT|TEXTAREA/.test(e.target.tagName)) {
+  if ((e.metaKey || SUR_PC && e.ctrlKey) && e.key === "c" && !getSelection().toString() && !/INPUT|TEXTAREA/.test(e.target.tagName)) {
     const c = cartes().find((x) => x.id === ouverte && x.colonne === "done");
     if (c?.resultat) {
       natif({ type: "copier", texte: c.resultat });
@@ -16338,7 +16349,7 @@ function lignesGpt() {
   if (!g.installe) return [["option", "GPT", "Optional. Get the ChatGPT app, and Astro follows its chats too", b("telecharger", "Get ChatGPT", false)]];
   const formule = g.formule ? `, ${g.formule === "api" ? "API key" : g.formule[0].toUpperCase() + g.formule.slice(1) + " plan"}` : "";
   return [
-    g.connecte === true ? ["ok", "GPT", `Signed in${formule}. Pick GPT next to the text box to send it a task`, ""] : g.connecte === null ? ["attente", "GPT", "GPT did not answer yet. Still trying", b("connexion", "Sign in", false)] : ["non", "GPT", "Found on this Mac, signed out", b("connexion", att("connexion") ? "Open again" : "Sign in", !att("connexion"))],
+    g.connecte === true ? ["ok", "GPT", `Signed in${formule}. Pick GPT next to the text box to send it a task`, ""] : g.connecte === null ? ["attente", "GPT", "GPT did not answer yet. Still trying", b("connexion", "Sign in", false)] : ["non", "GPT", `Found on this ${MACHINE}, signed out`, b("connexion", att("connexion") ? "Open again" : "Sign in", !att("connexion"))],
     g.crochets === "ok" ? ["ok", "GPT requests in the notch", "Chats in the ChatGPT app and in the terminal can ask you here", b("deconnecter", "Disconnect", false)] : g.crochets === "a-approuver" ? [att("approuver") ? "attente" : "non", "GPT requests in the notch", att("approuver") ? "Approve Astro in the window that opened, then come back" : "Last step: GPT asks you to approve Astro once", b("approuver", att("approuver") ? "Open again" : "Approve", !att("approuver")) + b("deconnecter", "Undo", false)] : g.crochets === "erreur" ? ["non", "GPT requests in the notch", "The Codex hooks file cannot be read, so Astro leaves it alone", b("lire", "Check again", false)] : ["option", "GPT requests in the notch", "Allow or deny what GPT wants to do, and follow its chats", b("connecter", "Connect")],
     ...g.autres && g.crochets !== "absents" ? [["non", "Another app answers GPT too", "GPT waits for every answer, so a request stays stuck until that app answers as well. Turn GPT off in the other app", b("lire", "Check again", false)]] : []
   ];
@@ -16381,7 +16392,7 @@ document.addEventListener("click", async (e) => {
       const r = await fetch("/api/gpt/ouvrir", { method: "POST", body: JSON.stringify({ quoi: q2 }) });
       if (!r.ok) {
         delete gptAttente[q2];
-        toast("GPT is not on this Mac yet");
+        toast(`GPT is not on this ${MACHINE} yet`);
       }
     }
   } catch {
@@ -16405,29 +16416,29 @@ document.addEventListener("click", async (e) => {
 function rendreReglages() {
   const ok = (v) => `<span class="interrupteur ${v ? "on" : ""}" aria-hidden="true"><i></i></span>`;
   fondre($("v-reglages"), `<div class="reg">
-    <section><h4>Reminders lists</h4><p>Every reminder of these lists becomes a task. Marking a task as done ticks its reminder.</p>
-      <div class="listes">${listesDispo.map((l) => `<button class="liste ${reg.listes.includes(l) ? "on" : ""}" data-liste="${esc(l)}"><i></i>${esc(l)}</button>`).join("") || (surWindows ? '<span class="vide-r">Reminders are not available on Windows yet.</span>' : outilRmds ? `<span class="vide-r">Astro can't read Reminders. Allow it in System Settings, Privacy & Security, Reminders.</span>` : '<span class="vide-r">Reminders helper not found. Reinstall Astro to get it back.</span>')}</div></section>
+    ${SUR_PC ? "" : `<section><h4>Reminders lists</h4><p>Every reminder of these lists becomes a task. Marking a task as done ticks its reminder.</p>
+      <div class="listes">${listesDispo.map((l) => `<button class="liste ${reg.listes.includes(l) ? "on" : ""}" data-liste="${esc(l)}"><i></i>${esc(l)}</button>`).join("") || (surWindows ? '<span class="vide-r">Reminders are not available on Windows yet.</span>' : outilRmds ? `<span class="vide-r">Astro can't read Reminders. Allow it in System Settings, Privacy & Security, Reminders.</span>` : '<span class="vide-r">Reminders helper not found. Reinstall Astro to get it back.</span>')}</div></section>`}
     <section class="lignes">
       <button class="ligne-r" data-bascule="passeAuto"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/></svg></span><div><b>Hourly suggestions</b><span>Astro reads your day every hour and adds tasks. Off: only when you press Propose</span></div>${ok(reg.passeAuto)}</button>
       ${dossierGit || reg.isoler ? `<button class="ligne-r" data-bascule="isoler"><span class="r-ico"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/></svg></span><div><b>Work on a copy of my files</b><span>Nothing changes in your folder until you press Apply. Commands and messages still act for real</span></div>${ok(reg.isoler)}</button>` : ""}
       <div class="ligne-r"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M12 4 3 9l9 5 9-5z"/><path d="M3 14l9 5 9-5"/></svg></span><div><b>Tasks at once</b><span>How many cards Astro works on at the same time. More = faster, but uses your limits faster</span></div><select id="parallele">${[1, 2, 3, 5].map((v) => `<option value="${v}" ${reg.parallele === v ? "selected" : ""}>${v}</option>`).join("")}</select></div>
-      <div class="ligne-r"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M5 12h12M12 6.5 17.5 12 12 17.5"/><path d="M20.5 5v14"/></svg></span><div><b>Run tasks in</b><span>${{ visible: "The task starts on its own in a Claude Code chat you can watch in the Claude app, on the web and on your phone", fond: "The work starts on its own and you follow each step here", code: "A new chat opens in the app with the task typed. You press Enter, Astro follows it", chat: "A normal Claude chat opens with the task typed. You press Enter, then mark it done yourself" }[reg.runDans || "visible"]}</span></div><select id="runDans" aria-label="Run tasks in">${[["visible", "Claude Code, visible"], ["fond", "Background"], ["code", "Claude Code chat"], ["chat", "Claude chat"]].map(([v, l]) => `<option value="${v}" ${(reg.runDans || "visible") === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
-      <button class="ligne-r" data-bascule="inscrireAuto"><span class="r-ico"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M9 12h6M12 9v6"/></svg></span><div><b>Add finished tasks to the Claude app</b><span>On: each finished task appears in the app by itself, but the app comes to the front. Off: it appears when you press Open chat</span></div>${ok(reg.inscrireAuto)}</button>
+      ${SUR_PC ? "" : `<div class="ligne-r"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M5 12h12M12 6.5 17.5 12 12 17.5"/><path d="M20.5 5v14"/></svg></span><div><b>Run tasks in</b><span>${{ visible: "The task starts on its own in a Claude Code chat you can watch in the Claude app, on the web and on your phone", fond: "The work starts on its own and you follow each step here", code: "A new chat opens in the app with the task typed. You press Enter, Astro follows it", chat: "A normal Claude chat opens with the task typed. You press Enter, then mark it done yourself" }[reg.runDans || "visible"]}</span></div><select id="runDans" aria-label="Run tasks in">${[["visible", "Claude Code, visible"], ["fond", "Background"], ["code", "Claude Code chat"], ["chat", "Claude chat"]].map(([v, l]) => `<option value="${v}" ${(reg.runDans || "visible") === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+      `}${SUR_PC ? "" : `<button class="ligne-r" data-bascule="inscrireAuto"><span class="r-ico"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M9 12h6M12 9v6"/></svg></span><div><b>Add finished tasks to the Claude app</b><span>On: each finished task appears in the app by itself, but the app comes to the front. Off: it appears when you press Open chat</span></div>${ok(reg.inscrireAuto)}</button>`}
       <div class="ligne-r"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M5 10v4h3l4 3.5v-11L8 10z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/></svg></span><div><b>Volume</b><span>${reg.volume > 0 ? Math.round(reg.volume * 100) + "%" : "Muted"}</span></div><input type="range" min="0" max="1" step="0.05" value="${reg.volume}" id="volume"></div>
       <button class="ligne-r" data-bascule="heuresCalmes"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg></span><div><b>Quiet hours</b><span>No sound or pop-up from 22:00 to 7:00</span></div>${ok(reg.heuresCalmes)}</button>
       <button class="ligne-r" data-bascule="halo"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M3 5h5a2 2 0 0 1 2 2v1a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V7a2 2 0 0 1 2-2h5"/><path d="M7 14l-1.5 2M12 15v2.5M17 14l1.5 2"/></svg></span><div><b>Notch light</b><span>A thin outline just below the notch</span></div>${ok(reg.halo !== false)}</button>
       <button class="ligne-r" data-bascule="regule"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M3 12h2l2-5 3 10 3-8 2 3h6"/></svg></span><div><b>Regulated sounds</b><span>Close alerts merge into one sound</span></div>${ok(reg.regule !== false)}</button>
-      <button class="ligne-r" data-bascule="reunion"><span class="r-ico"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg></span><div><b>Silent during calls</b><span>No automatic sound while your microphone is in use (calls, dictation)</span></div>${ok(reg.reunion !== false)}</button>
+      ${SUR_PC ? "" : `<button class="ligne-r" data-bascule="reunion"><span class="r-ico"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg></span><div><b>Silent during calls</b><span>No automatic sound while your microphone is in use (calls, dictation)</span></div>${ok(reg.reunion !== false)}</button>`}
       <button class="ligne-r" data-bascule="clavierDemandes"><span class="r-ico"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg></span><div><b>Answer from the keyboard</b><span>⌃⌥Y allows, ⌃⌥N denies, ⌃⌥O opens the chat. Only while a request is waiting</span></div>${ok(reg.clavierDemandes !== false)}</button>
-      <div class="ligne-r"><span class="r-ico">${icoTete}</span><div><b>Answer with your head</b><span>AirPods only. Nod to allow, shake to deny, tilt to pick an answer. A nod opens a finished chat</span></div>${reg.tete ? `<select id="teteForce" aria-label="How hard you nod">${[["douce", "Gentle"], ["normale", "Normal"], ["franche", "Firm"]].map(([v, l]) => `<option value="${v}" ${forceTete() === v ? "selected" : ""}>${l}</option>`).join("")}</select>` : ""}<button class="btn gris" data-cal="lancer">${reg.tete ? "Calibrate again" : "Set up"}</button>${reg.tete ? `<button class="bascule-tete" data-bascule="tete" aria-label="Turn off head gestures">${ok(true)}</button>` : ""}</div>
-      ${reg.tete ? `<button class="ligne-r" data-bascule="teteVoix"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M5 10v4h3l4 3.5v-11L8 10z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5"/></svg></span><div><b>Read requests in my AirPods</b><span>So you can answer without looking. Never during a call</span></div>${ok(reg.teteVoix === true)}</button>` : ""}</section>
-    <p class="t-acces">Access</p><div class="dg-l" id="accesReg">${lignesAcces().map(ligneDg).join("")}</div><p class="t-acces">GPT</p><div class="dg-l" id="gptReg">${lignesGpt().map(ligneDg).join("")}</div>${ligneMaj()}<section class="lignes">${(() => {
+      ${SUR_PC ? "" : `<div class="ligne-r"><span class="r-ico">${icoTete}</span><div><b>Answer with your head</b><span>AirPods only. Nod to allow, shake to deny, tilt to pick an answer. A nod opens a finished chat</span></div>${reg.tete ? `<select id="teteForce" aria-label="How hard you nod">${[["douce", "Gentle"], ["normale", "Normal"], ["franche", "Firm"]].map(([v, l]) => `<option value="${v}" ${forceTete() === v ? "selected" : ""}>${l}</option>`).join("")}</select>` : ""}<button class="btn gris" data-cal="lancer">${reg.tete ? "Calibrate again" : "Set up"}</button>${reg.tete ? `<button class="bascule-tete" data-bascule="tete" aria-label="Turn off head gestures">${ok(true)}</button>` : ""}</div>
+      ${reg.tete ? `<button class="ligne-r" data-bascule="teteVoix"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M5 10v4h3l4 3.5v-11L8 10z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5"/></svg></span><div><b>Read requests in my AirPods</b><span>So you can answer without looking. Never during a call</span></div>${ok(reg.teteVoix === true)}</button>` : ""}`}</section>
+    ${SUR_PC ? "" : `<p class="t-acces">Access</p><div class="dg-l" id="accesReg">${lignesAcces().map(ligneDg).join("")}</div><p class="t-acces">GPT</p><div class="dg-l" id="gptReg">${lignesGpt().map(ligneDg).join("")}</div>`}${ligneMaj()}<section class="lignes">${(() => {
     const h = etat.hooks;
     const bon = h?.ok && !(h.manquants || []).length || h?.repare;
     return `<div class="ligne-r etat-cc"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><div><b><i class="pt ${!h ? "" : bon ? "vert" : "rouge"}"></i>Claude Code connection</b><span>${!h ? "Not checked yet" : bon ? `Connected: requests and chats from every Claude Code chat reach Astro${h.repare ? ". Hooks were missing and have been put back" : ""}` : `Not connected${h.erreur ? `: ${esc(h.erreur)}` : h.manquants?.length ? `: missing ${esc(h.manquants.join(", "))}` : ""}`}</span></div><button class="btn gris" id="verifierHooks">Check again</button></div>`;
   })()}</section>
     <section class="lignes"><button class="ligne-r" id="ouvrirDiag"><span class="r-ico"><svg viewBox="0 0 24 24"><path d="M4 12h3.5l2-5 4 10 2-5H20"/></svg></span><div><b>Check-up</b><span>What works, what is missing, and a button to fix it</span></div><span class="q-lib" style="color:#8CBEFF">Run</span></button><button class="ligne-r" id="rejouerTuto"><span class="r-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10.5 9v6l4.5-3z"/></svg></span><div><b>Replay the tour</b><span>The short walkthrough shown the first time Astro opens</span></div><span class="q-lib" style="color:var(--accent)">Play</span></button></section>
-    <section class="lignes"><button class="ligne-r quitter" id="quitter" aria-label="Quit Astro" aria-describedby="quitterDesc"><span class="r-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v7"/><path d="M7.5 7a7 7 0 1 0 9 0"/></svg></span><div><b>Quit Astro</b><span id="quitterDesc">${enCoursN() ? `${enCoursN()} task${enCoursN() > 1 ? "s" : ""} running will stop. ` : ""}Open Astro from Applications to start it again</span></div><span class="q-lib">Quit</span></button></section></div>`);
+    <section class="lignes"><button class="ligne-r quitter" id="quitter" aria-label="Quit Astro" aria-describedby="quitterDesc"><span class="r-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v7"/><path d="M7.5 7a7 7 0 1 0 9 0"/></svg></span><div><b>Quit Astro</b><span id="quitterDesc">${enCoursN() ? `${enCoursN()} task${enCoursN() > 1 ? "s" : ""} running will stop. ` : ""}Open Astro from ${SUR_PC ? "the Start menu" : "Applications"} to start it again</span></div><span class="q-lib">Quit</span></button></section></div>`);
   $("v-reglages").querySelectorAll("[data-bascule]").forEach((b) => {
     b.setAttribute("role", "switch");
     b.setAttribute("aria-checked", !!b.querySelector(".interrupteur.on"));
@@ -16561,6 +16572,17 @@ document.addEventListener("change", (e) => {
   if (e.target.id === "runDans") sauver({ runDans: e.target.value });
 });
 chargerReglages();
+if (new URLSearchParams(location.search).get("essai") === "1") window.__essai = {
+  pret: () => chargerReglages(),
+  reglages: () => {
+    rendreReglages();
+    return $("v-reglages").textContent;
+  },
+  tuto: () => {
+    lancerTuto();
+    return TUTO.map((e) => ({ t: e.t || "", texte: `${e.t || ""} ${e.p || ""} ${e.v ? e.v() : ""}` }));
+  }
+};
 let introEnCours = false, tutoI = 0;
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const MASC_INTRO = MASC_CC;
@@ -16587,6 +16609,7 @@ let TUTO = [
     v: () => BUREAU(`${ENC("s-ouvre8")}<div class="s-lim">${[["Claude", "cl", "62%", "69% of the week"], ["GPT", "gp", "84%", "93% of the week"]].map(([n, k, v, w]) => `<div class="${k}"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><circle class="v" cx="24" cy="24" r="19" pathLength="100"/></svg><strong>${v}</strong><b>${n}</b><small>left of 5 h</small><u><i></i></u><small>${w}</small></div>`).join("")}</div>`, "s8")
   },
   {
+    mac: true,
     t: "Your reminders, done for you",
     p: "A reminder from your Mobl lands in To do. Drag it to Running, the work gets done, and Astro ticks it when you say yes.",
     s: [[500, "astro-pop"], [900, "astro-vol"], [2200, "astro-lance"], [4600, "astro-fini"], [5700, "astro-coche"]],
@@ -16660,15 +16683,15 @@ let diag = null, diagSuivi = 0, diagAttente = {}, cliSuivi = 0;
 const phraseLimites = (l) => l?.cinq || l?.semaine ? [l.cinq && `${Math.round(Math.max(0, 1 - l.cinq.util) * 100)}% of the 5 hours left${l.cinq.reset ? `, resets ${heureU(l.cinq.reset)}` : ""}`, l.semaine && `${Math.round(Math.max(0, 1 - l.semaine.util) * 100)}% of the week left${l.semaine.reset ? `, resets ${jourU(l.semaine.reset)}` : ""}`].filter(Boolean).join(". ") : "";
 function lignesDiag() {
   const d = diag;
-  if (!d) return [["attente", "Checking your Mac", "This takes a few seconds", ""]];
+  if (!d) return [["attente", `Checking your ${MACHINE}`, "This takes a few seconds", ""]];
   const att = (k) => diagAttente[k] && Date.now() - diagAttente[k] < 10 * 6e4, b = (q2, l, vert = true) => `<button class="btn ${vert ? "vert" : "gris"}" data-diag="${q2}">${l}</button>`, plan = d.formule ? `, ${d.formule === "api" ? "API key" : d.formule[0].toUpperCase() + d.formule.slice(1) + " plan"}` : "";
   return [
-    d.claude ? ["ok", "Claude Code", d.commande && d.app ? "Found in the Claude app and in the terminal" : d.commande ? "Found in the terminal. The Claude app is optional" : "Found in the Claude app. The terminal version is optional", ""] : att("installer") ? ["attente", "Claude Code", "Finish the installation in the window that opened", b("installer", "Open again", false)] : ["non", "Claude Code", d.app ? "The Claude app is here, but its Code tab was never opened" : "Not on this Mac yet. Astro needs it to work", (d.app ? b("app", "Open Code tab", false) : b("telecharger", "Get the app", false)) + b("installer", "Install for me")],
+    d.claude ? ["ok", "Claude Code", d.commande && d.app ? "Found in the Claude app and in the terminal" : d.commande ? "Found in the terminal. The Claude app is optional" : "Found in the Claude app. The terminal version is optional", ""] : att("installer") ? ["attente", "Claude Code", "Finish the installation in the window that opened", b("installer", "Open again", false)] : ["non", "Claude Code", d.app ? "The Claude app is here, but its Code tab was never opened" : `Not on this ${MACHINE} yet. Astro needs it to work`, (d.app ? b("app", "Open Code tab", false) : b("telecharger", "Get the app", false)) + b("installer", "Install for me")],
     !d.claude ? ["vide", "Signed in for tasks", "Comes after Claude Code", ""] : d.connecte ? ["ok", "Signed in for tasks", `Tasks can run on their own${plan}`, ""] : d.connecte === null ? ["attente", "Signed in for tasks", "Claude Code did not answer yet. Still trying", b("connexion", "Sign in", false)] : att("connexion") ? ["attente", "Signed in for tasks", "Finish signing in, in the window that opened", b("connexion", "Open again", false)] : ["non", "Signed in for tasks", d.claude === "app" ? "The app has its own sign-in. Tasks need this one, once" : "One more step: press Sign in, then come back here", b("connexion", "Sign in")],
     d.hooks.ok ? ["ok", "Requests in the notch", "Every Claude Code chat can ask you here", ""] : !d.claude && !d.app ? ["vide", "Requests in the notch", "Comes after Claude Code", ""] : ["non", "Requests in the notch", d.hooks.erreur || "Not connected yet", b("verifier", "Check again", false)],
     ...d.claude && d.connecte ? [((p) => p ? ["ok", "Your Claude limits", p, ""] : etat.sonde?.etat === "sans" ? ["ok", "Your Claude limits", "Your plan has no limit to show", ""] : ["attente", "Your Claude limits", "Reading them. This takes a few seconds the first time", ""])(phraseLimites(etat.usage))] : [],
     // GPT a son étape à lui ; ici seulement s'il remplace Claude, ou dans le contrôle rouvert depuis Settings
-    ...tutoSeul || !d.claude || d.connecte !== true ? [d.gpt?.connecte ? ["ok", "GPT", `Signed in. ${phraseLimites(d.gpt.limites) || "Ready for tasks"}`, ""] : d.gpt?.installe ? ["option", "GPT", tutoSeul ? "Found on this Mac, signed out" : "Found on this Mac. Sign in to use it instead of Claude", `<button class="btn gris" data-gpt="connexion">Sign in</button>`] : ["option", "GPT", "Optional. Astro also works with the ChatGPT app", `<button class="btn gris" data-gpt="telecharger">Get ChatGPT</button>`]] : [],
+    ...!SUR_PC && (tutoSeul || !d.claude || d.connecte !== true) ? [d.gpt?.connecte ? ["ok", "GPT", `Signed in. ${phraseLimites(d.gpt.limites) || "Ready for tasks"}`, ""] : d.gpt?.installe ? ["option", "GPT", tutoSeul ? `Found on this ${MACHINE}, signed out` : `Found on this ${MACHINE}. Sign in to use it instead of Claude`, `<button class="btn gris" data-gpt="connexion">Sign in</button>`] : ["option", "GPT", "Optional. Astro also works with the ChatGPT app", `<button class="btn gris" data-gpt="telecharger">Get ChatGPT</button>`]] : [],
     d.dossier.ok ? ["ok", "Work folder", `Tasks work in ${esc(d.dossier.chemin)}`, ""] : ["non", "Work folder", `Astro cannot write in ${esc(d.dossier.chemin)}`, ""]
   ];
 }
@@ -16676,7 +16699,7 @@ const bilanDiag = () => {
   const d = diag;
   return !d ? "" : !d.claude && !d.app ? d.gpt?.connecte ? "GPT is ready. Add Claude whenever you like" : "Astro opens, but needs Claude Code to be useful" : !d.claude ? "Almost there: one step left for Claude Code" : !d.connecte ? d.gpt?.connecte ? "GPT is ready. Sign in to Claude whenever you like" : "Requests and chats work. Sign in to run tasks" : !d.hooks.ok ? "Tasks work. Requests still need a fix" : "Everything works. You are ready";
 };
-const htmlDiag = () => `<b class="dg-titre">${diag ? bilanDiag() : "Checking your Mac"}</b><div class="dg-l">${lignesDiag().map(ligneDg).join("")}</div>`;
+const htmlDiag = () => `<b class="dg-titre">${diag ? bilanDiag() : `Checking your ${MACHINE}`}</b><div class="dg-l">${lignesDiag().map(ligneDg).join("")}</div>`;
 const etatsDg = {};
 const ligneDg = ([e, t, p, bt]) => {
   const neuf = e === "ok" && etatsDg[t] && etatsDg[t] !== "ok";
@@ -16685,7 +16708,7 @@ const ligneDg = ([e, t, p, bt]) => {
   return `<div class="dg dg-${e} ${neuf ? "neuf" : ""}"><i aria-hidden="true">${e === "ok" ? '<svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-8.5"/></svg>' : e === "non" ? "!" : ""}</i><div><b>${t}</b><span>${p}</span></div>${bt ? `<em>${bt}</em>` : ""}</div>`;
 };
 let etapeDepuis = 0;
-const diagPret = () => !!diag && diag.dossier.ok && (!!diag.claude && diag.connecte === true && diag.hooks.ok || diag.gpt?.connecte === true);
+const diagPret = () => !!diag && diag.dossier.ok && (!!diag.claude && diag.connecte === true && diag.hooks.ok || !SUR_PC && diag.gpt?.connecte === true);
 const accesPret = () => !!acces && ACCES.every(([k, , , , facultatif]) => facultatif || acces[k] === "ok" || acces[k] === "refuse");
 function majSuite() {
   const b = $("tuSuite"), l = document.querySelector('[data-tu="plus-tard"]');
@@ -16875,14 +16898,19 @@ document.addEventListener("click", async (e) => {
   }
   lireDiag();
 });
+if (SUR_PC) {
+  TUTO = TUTO.filter((e) => !e.mac);
+  const q2 = TUTO.find((e) => e.t === "Answer without switching");
+  if (q2) q2.p = "Claude's questions and plans show up here too. Pick an answer and Claude keeps going.";
+}
 let tutoDeja = false;
 let tutoSeul = false;
 async function lancerTuto(seul = false) {
   diag = null;
   diagAttente = {};
   TUTO = TUTO.filter((e) => e !== ETAPE_CONTROLE && e !== ETAPE_ACCES && e !== ETAPE_GPT);
-  TUTO.splice(1, 0, ETAPE_CONTROLE, ETAPE_GPT);
-  TUTO.splice(TUTO.length - 1, 0, ETAPE_ACCES);
+  TUTO.splice(1, 0, ...SUR_PC ? [ETAPE_CONTROLE] : [ETAPE_CONTROLE, ETAPE_GPT]);
+  if (!SUR_PC) TUTO.splice(TUTO.length - 1, 0, ETAPE_ACCES);
   introEnCours = true;
   tutoI = seul ? 1 : 0;
   tutoSeul = !!seul;
