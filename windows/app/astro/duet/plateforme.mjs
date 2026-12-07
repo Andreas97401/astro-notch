@@ -37,8 +37,20 @@ export function portAstro({ plat = process.platform, env = process.env, home = o
   }
   return String(4318 + Math.max(0, (uid ?? 501) - 501));
 }
-export function dossierSessionsClaude({ plat = process.platform, home = os.homedir(), env = process.env } = {}) {
-  if (plat === "win32") return path.win32.join(env.APPDATA || path.win32.join(home, "AppData", "Roaming"), "Claude", "claude-code-sessions");
+export function dossierSessionsClaude({ plat = process.platform, home = os.homedir(), env = process.env, existe = fs.existsSync, lister = (d) => fs.readdirSync(d) } = {}) {
+  if (plat === "win32") {
+    const w = path.win32, classique = w.join(env.APPDATA || w.join(home, "AppData", "Roaming"), "Claude", "claude-code-sessions");
+    if (existe(classique)) return classique;
+    const paquets = w.join(env.LOCALAPPDATA || w.join(home, "AppData", "Local"), "Packages");
+    try {
+      for (const p of lister(paquets)) if (/^(Anthropic|Claude)/i.test(p)) {
+        const f = w.join(paquets, p, "LocalCache", "Roaming", "Claude", "claude-code-sessions");
+        if (existe(f)) return f;
+      }
+    } catch {
+    }
+    return classique;
+  }
   return path.join(home, "Library/Application Support/Claude/claude-code-sessions");
 }
 export function binClaude({ plat = process.platform, home = os.homedir(), env = process.env, existe = fs.existsSync } = {}) {

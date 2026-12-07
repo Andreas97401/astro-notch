@@ -27,6 +27,8 @@ import { ajouter as ajouterShelf, retirer as retirerShelf, pourPage, faireApercu
 import { versionLocale, chercher as chercherMaj, telecharger as telechargerMaj, installer as installerMaj } from "./maj.mjs";
 import { teteAutorisee, SEUILS, phraseDe } from "./ui/tete.mjs";
 import { lire as lireMusique, piloter as piloterMusique, onglets as ongletsMusique } from "./musique.mjs";
+import { cacheeDevant, idDevant } from "./devant.mjs";
+let devant = { app: "", chat: "", titre: "", t: 0 };
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const RACINE = process.env.DUET_TRAVAIL || path.resolve(ICI, "../..");
 const DEMO = process.argv.includes("--demo");
@@ -1413,10 +1415,15 @@ ${texte.slice(0, 1500)}…`;
         chats.set(id, c);
         return json(200, {});
       }
+      if (req.method === "POST" && req.url === "/api/devant") {
+        const b = await corpsJson(req);
+        devant = { app: String(b.app || "").slice(0, 80), chat: idDevant(b.url), titre: b.url ? "" : String(b.titre || "").slice(0, 200), t: Date.now() };
+        return json(200, { ok: true });
+      }
       if (req.method === "GET" && req.url === "/api/etat") {
         const e = lireEtat();
         const regl = (e.demandes || []).filter((d) => d.statut !== "attente").slice(0, 5);
-        return json(200, { ...e, maj, sonde, gpt: DEMO ? e.gpt || null : gpt.etat, shelf: pourPage(e.shelf), cartes: (e.cartes || []).map((c) => c.colonne === "archive" ? { id: c.id, colonne: c.colonne, titre: c.titre, ...c.faitAuto ? { faitAuto: c.faitAuto } : {}, ...c.range ? { range: c.range } : {} } : c.colonne === "todo" ? { ...c, rang: rang(c), rdv: estRdv(c.titre) } : c), demandes: [...(e.demandes || []).filter((d) => d.statut === "attente"), ...regl], chats: chatsVivants(), chatsFinis: chatsFinis.filter((c) => Date.now() - c.fin < 10 * 6e4), confiance: [...confiance].map(([session, v]) => ({ session, ...v })), demo: DEMO, versionUi: versionUi() });
+        return json(200, { ...e, maj, sonde, gpt: DEMO ? e.gpt || null : gpt.etat, shelf: pourPage(e.shelf), cartes: (e.cartes || []).map((c) => c.colonne === "archive" ? { id: c.id, colonne: c.colonne, titre: c.titre, ...c.faitAuto ? { faitAuto: c.faitAuto } : {}, ...c.range ? { range: c.range } : {} } : c.colonne === "todo" ? { ...c, rang: rang(c), rdv: estRdv(c.titre) } : c), demandes: [...(e.demandes || []).filter((d) => d.statut === "attente" && !cacheeDevant(d, devant)), ...regl], chats: chatsVivants(), chatsFinis: chatsFinis.filter((c) => Date.now() - c.fin < 10 * 6e4), confiance: [...confiance].map(([session, v]) => ({ session, ...v })), demo: DEMO, versionUi: versionUi(), devant: { app: devant.app, chat: devant.chat, titre: devant.titre || "", age: Date.now() - devant.t } });
       }
       if (req.method === "POST" && req.url === "/api/passe") {
         passe().catch(() => {

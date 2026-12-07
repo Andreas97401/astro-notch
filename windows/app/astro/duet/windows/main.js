@@ -388,6 +388,40 @@ function surveillerPleinEcran() {
   });
   veille.on("error", (e) => log("plein écran :", e.message));
 }
+let regard = null;
+const posterDevant = (o) => {
+  try {
+    const corps = JSON.stringify({ app: String(o.app || ""), url: String(o.url || ""), titre: String(o.titre || "") });
+    const r = http.request(`${BASE}/api/devant`, { method: "POST", timeout: 1500, headers: { "content-type": "application/json", "x-duet": "1", "content-length": Buffer.byteLength(corps) } }, (res) => res.resume());
+    r.on("error", () => {
+    });
+    r.on("timeout", () => r.destroy());
+    r.end(corps);
+  } catch {
+  }
+};
+function surveillerDevant() {
+  if (process.platform !== "win32" || DEMO) return;
+  regard = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "devant.ps1")], { windowsHide: true, stdio: ["ignore", "pipe", "ignore"] });
+  let reste = "";
+  regard.stdout.setEncoding("utf8");
+  regard.stdout.on("data", (d) => {
+    reste += d;
+    const l = reste.split(/\r?\n/);
+    reste = l.pop();
+    for (const x of l) {
+      try {
+        posterDevant(JSON.parse(x));
+      } catch {
+      }
+    }
+  });
+  regard.on("exit", () => {
+    regard = null;
+    if (!quitter) setTimeout(surveillerDevant, 3e4);
+  });
+  regard.on("error", (e) => log("chat devant :", e.message));
+}
 function cacher(on) {
   if (on === cache || !ile || ile.isDestroyed()) return;
   cache = on;
@@ -604,6 +638,10 @@ app.on("before-quit", () => {
     veille?.kill();
   } catch {
   }
+  try {
+    regard?.kill();
+  } catch {
+  }
 });
 app.on("will-quit", () => globalShortcut.unregisterAll());
 app.whenReady().then(async () => {
@@ -616,6 +654,7 @@ app.whenReady().then(async () => {
   if (!globalShortcut.register("Control+Alt+D", () => js(ile, "window.basculer && window.basculer()"))) log("Ctrl+Alt+D déjà pris par une autre app");
   for (const ev of ["display-added", "display-removed", "display-metrics-changed"]) screen.on(ev, () => setTimeout(replacer, 300));
   surveillerPleinEcran();
+  surveillerDevant();
   for (const ev of ["resume", "unlock-screen"]) powerMonitor.on(ev, () => setTimeout(() => {
     repeindre();
     replacer();
